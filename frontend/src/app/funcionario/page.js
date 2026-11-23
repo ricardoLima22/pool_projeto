@@ -144,12 +144,17 @@ export default function EmployeeDashboard() {
                     };
                 });
 
-                let totalComissaoSum = 0;
+                let totalComissaoCents = 0;
                 (assignedCustomers || []).forEach((c) => {
-                    const price = c.price || 0;
-                    const rate = c.pool_size === 'Grande' ? 0.50 : 0.40;
-                    totalComissaoSum += price * rate;
+                    const priceCents = Math.round((Number(c.price) || 0) * 100);
+                    if (priceCents <= 0) return;
+                    if (c.pool_size === 'Grande') {
+                        totalComissaoCents += Math.round(priceCents * 0.50);
+                    } else if (c.pool_size === 'Normal') {
+                        totalComissaoCents += Math.round(priceCents * 0.40);
+                    }
                 });
+                const totalComissaoSum = totalComissaoCents / 100;
                 const formattedCommission = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalComissaoSum);
 
                 setStats({

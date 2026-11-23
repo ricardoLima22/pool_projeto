@@ -7,6 +7,8 @@ import {
   Expense,
   ExpenseCreate,
   ExpenseUpdate,
+  getTodayLocal,
+  parseBRLInput,
 } from "@/services/financial";
 
 // ─── Seta do select (SVG inline — mesmo padrão do clientes/novo) ─────────────
@@ -39,6 +41,10 @@ const INPUT_CLASS =
 const SELECT_CLASS =
   "w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none";
 
+function formatNumberForInput(n: number): string {
+  return Number(n).toFixed(2).replace(".", ",");
+}
+
 // ─── Expense Form ─────────────────────────────────────────────────────────────
 
 export function ExpenseForm({
@@ -49,12 +55,10 @@ export function ExpenseForm({
   onSubmit,
   onCancel,
 }: Props) {
-  const today = new Date().toISOString().split("T")[0];
-
   const [description, setDescription] = useState("");
   const [value, setValue] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [expenseDate, setExpenseDate] = useState(today);
+  const [expenseDate, setExpenseDate] = useState(() => getTodayLocal());
   const [recurrence, setRecurrence] = useState<"unico" | "mensal">("unico");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
@@ -64,7 +68,7 @@ export function ExpenseForm({
   useEffect(() => {
     if (editing) {
       setDescription(editing.description);
-      setValue(String(editing.value));
+      setValue(formatNumberForInput(editing.value));
       setCategoryId(editing.category_id ?? "");
       setExpenseDate(editing.expense_date);
       setRecurrence(editing.recurrence);
@@ -73,12 +77,11 @@ export function ExpenseForm({
       setDescription("");
       setValue("");
       setCategoryId("");
-      setExpenseDate(today);
+      setExpenseDate(getTodayLocal());
       setRecurrence("unico");
       setNotes("");
     }
     setError("");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
 
   // ── Submissão ─────────────────────────────────────────────────────────────
@@ -86,9 +89,15 @@ export function ExpenseForm({
     e.preventDefault();
     setError("");
     if (!description.trim()) return setError("Informe a descrição.");
-    const numericValue = Number(value.replace(",", "."));
-    if (!value || isNaN(numericValue) || numericValue <= 0)
-      return setError("Informe um valor válido.");
+
+    const numericValue = parseBRLInput(value);
+    if (!value.trim() || !Number.isFinite(numericValue) || numericValue <= 0) {
+      return setError("Informe um valor válido (ex: 1.250,00 ou 250,50).");
+    }
+
+    if (!expenseDate) {
+      return setError("Informe a data do lançamento.");
+    }
 
     setLoading(true);
     try {
@@ -107,7 +116,7 @@ export function ExpenseForm({
         setDescription("");
         setValue("");
         setCategoryId("");
-        setExpenseDate(today);
+        setExpenseDate(getTodayLocal());
         setRecurrence("unico");
         setNotes("");
       }
@@ -202,13 +211,20 @@ export function ExpenseForm({
 
         {/* Data */}
         <div className="pt-4">
-          <label className={LABEL_CLASS}>Data</label>
+          <label className={LABEL_CLASS}>
+            {recurrence === "mensal" ? "Data de início" : "Data"}
+          </label>
           <input
             type="date"
             value={expenseDate}
             onChange={(e) => setExpenseDate(e.target.value)}
             className={INPUT_CLASS}
           />
+          {recurrence === "mensal" && (
+            <p className="text-[11px] text-slate-400 mt-1">
+              Gastos mensais passam a contabilizar a partir do mês desta data.
+            </p>
+          )}
         </div>
 
         {/* Recorrência — toggle segmentado */}
@@ -256,10 +272,7 @@ export function ExpenseForm({
 
         {/* Erro */}
         {error && (
-          <p
-            role="alert"
-            className="text-xs text-red-500 pt-2"
-          >
+          <p role="alert" className="text-xs text-red-500 pt-2">
             {error}
           </p>
         )}

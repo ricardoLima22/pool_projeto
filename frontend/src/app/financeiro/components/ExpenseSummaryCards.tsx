@@ -1,29 +1,23 @@
 "use client";
 
 import {
-  TrendingUp,
   RefreshCw,
   ArrowDownRight,
   DollarSign,
   Wallet,
+  Receipt,
 } from "lucide-react";
+import { formatBRL } from "@/services/financial";
 
 type Props = {
-  totalMes: number;
+  totalDespesas: number;
   totalRecorrente: number;
   totalUnico: number;
-  mesAnterior: number;
+  previousTotalDespesas: number;
   totalComissoes?: number;
+  isSingleMonth: boolean;
   loading?: boolean;
 };
-
-function formatBRL(value: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 2,
-  }).format(value);
-}
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -56,25 +50,63 @@ function KpiCard({
   hintClass?: string;
 }) {
   return (
-    <div className="bg-card border border-border rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between mb-3">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <div className="bg-primary/10 rounded-lg p-2">{icon}</div>
+    <div className="bg-card border border-border rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow min-w-0">
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <p className="text-sm text-muted-foreground truncate">{label}</p>
+        <div className="bg-primary/10 rounded-lg p-2 shrink-0">{icon}</div>
       </div>
-      <p className="text-2xl font-bold text-card-foreground">{value}</p>
+      <p className="text-2xl font-bold text-card-foreground truncate" title={value}>
+        {value}
+      </p>
       <p className={`text-xs mt-1 ${hintClass}`}>{hint}</p>
     </div>
   );
 }
 
+// ─── Helper: variação percentual segura ───────────────────────────────────────
+
+function getDeltaInfo(
+  current: number,
+  previous: number,
+  isSingleMonth: boolean
+): { text: string; className: string } {
+  const refLabel = isSingleMonth ? "vs mês anterior" : "vs período anterior";
+
+  if (previous <= 0) {
+    if (current <= 0) {
+      return { text: "Sem despesas no período", className: "text-muted-foreground" };
+    }
+    return {
+      text: `Sem base ${isSingleMonth ? "no mês anterior" : "no período anterior"}`,
+      className: "text-muted-foreground",
+    };
+  }
+
+  const diff = current - previous;
+  const pct = (diff / previous) * 100;
+
+  if (Math.abs(pct) < 0.05) {
+    return { text: `Estável (0%) ${refLabel}`, className: "text-muted-foreground" };
+  }
+
+  const sign = pct > 0 ? "+" : "";
+  const formattedPct = `${sign}${pct.toFixed(1).replace(".", ",")}%`;
+  // Para despesas: subir é alerta (âmbar/vermelho), cair é positivo (verde)
+  return {
+    text: `${formattedPct} ${refLabel} (${formatBRL(previous)})`,
+    className: pct > 0 ? "text-amber-600 font-medium" : "text-emerald-600 font-medium",
+  };
+}
+
 // ─── Export ───────────────────────────────────────────────────────────────────
 
 export function ExpenseSummaryCards({
-  totalMes,
+  totalDespesas,
   totalRecorrente,
   totalUnico,
-  mesAnterior,
+  previousTotalDespesas,
   totalComissoes = 0,
+  isSingleMonth,
   loading,
 }: Props) {
   if (loading) {
@@ -87,10 +119,50 @@ export function ExpenseSummaryCards({
     );
   }
 
-  const totalGeral = totalMes + totalComissoes;
-  const variacao =
-    mesAnterior > 0 ? ((totalMes - mesAnterior) / mesAnterior) * 100 : null;
-  const subiu = (variacao ?? 0) > 0;
+  const delta = getDeltaInfo(totalDespesas, previousTotalDespesas, isSingleMonth);
+  const pctRecorrente =
+    totalDespesas > 0 ? Math.round((totalRecorrente / totalDespesas) * 100) : 0;
+  const pctUnico =
+    totalDespesas > 0 ? Math.round((totalUnico / totalDespesas) * 100) : 0;
+
+  // Modo multi-mês: não soma 1 mês de comissões (snapshot atual) com N meses de despesas
+  if (!isSingleMonth) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          icon={<DollarSign className="h-4 w-4 text-primary" />}
+          label="Despesas no Período"
+          value={formatBRL(totalDespesas)}
+          hint={delta.text}
+          hintClass={delta.className}
+        />
+
+        <KpiCard
+          icon={<RefreshCw className="h-4 w-4 text-purple-600" />}
+          label="Gastos Recorrentes"
+          value={formatBRL(totalRecorrente)}
+          hint={`${pctRecorrente}% das despesas no período`}
+        />
+
+        <KpiCard
+          icon={<Receipt className="h-4 w-4 text-amber-500" />}
+          label="Gastos Únicos"
+          value={formatBRL(totalUnico)}
+          hint={`${pctUnico}% das despesas no período`}
+        />
+
+        <KpiCard
+          icon={<Wallet className="h-4 w-4 text-indigo-600" />}
+          label="Comissões / Mês (Atual)"
+          value={formatBRL(totalComissoes)}
+          hint="Base mensal de funcionários (não acumulada)"
+        />
+      </div>
+    );
+  }
+
+  // Modo mês único: Total de Saídas = Despesas do Mês + Comissões Mensais
+  const totalSaidas = Math.round((totalDespesas + totalComissoes) * 100) / 100;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -98,54 +170,38 @@ export function ExpenseSummaryCards({
       <KpiCard
         icon={<DollarSign className="h-4 w-4 text-primary" />}
         label="Total de Saídas"
-        value={formatBRL(totalGeral)}
+        value={formatBRL(totalSaidas)}
         hint={
           totalComissoes > 0
-            ? "Despesas + Comissões"
-            : mesAnterior === 0
-            ? "Primeiro mês registrado"
-            : `${subiu ? "+" : ""}${variacao?.toFixed(0)}% vs mês anterior`
+            ? `Despesas (${Math.round((totalDespesas / (totalSaidas || 1)) * 100)}%) + Comissões`
+            : delta.text
         }
-        hintClass={
-          totalComissoes > 0
-            ? "text-muted-foreground"
-            : mesAnterior === 0
-            ? "text-success"
-            : subiu
-            ? "text-warning"
-            : "text-success"
-        }
+        hintClass={totalComissoes > 0 ? "text-muted-foreground" : delta.className}
       />
 
-      {/* 2. Total de Comissões dos Funcionários */}
+      {/* 2. Comissões a Pagar (apenas funcionários) */}
       <KpiCard
         icon={<Wallet className="h-4 w-4 text-indigo-600" />}
         label="Comissões a Pagar"
         value={formatBRL(totalComissoes)}
-        hint="Cálculo mensal automático dos funcionários"
-        hintClass="text-muted-foreground"
+        hint="Funcionários ativos (carteira atual)"
       />
 
-      {/* 3. Despesas Lançadas */}
+      {/* 3. Despesas Lançadas com variação vs mês anterior sempre visível */}
       <KpiCard
-        icon={<ArrowDownRight className="h-4 w-4 text-warning" />}
+        icon={<ArrowDownRight className="h-4 w-4 text-amber-500" />}
         label="Despesas Lançadas"
-        value={formatBRL(totalMes)}
-        hint={`${
-          totalGeral > 0 ? Math.round((totalMes / totalGeral) * 100) : 0
-        }% do total de saídas`}
+        value={formatBRL(totalDespesas)}
+        hint={delta.text}
+        hintClass={delta.className}
       />
 
-      {/* 4. Gastos Recorrentes */}
+      {/* 4. Gastos Recorrentes × Únicos */}
       <KpiCard
-        icon={<RefreshCw className="h-4 w-4 text-primary" />}
+        icon={<RefreshCw className="h-4 w-4 text-purple-600" />}
         label="Gastos Recorrentes"
         value={formatBRL(totalRecorrente)}
-        hint={`${
-          totalMes > 0
-            ? Math.round((totalRecorrente / totalMes) * 100)
-            : 0
-        }% das despesas`}
+        hint={`${pctRecorrente}% fixos · Únicos: ${formatBRL(totalUnico)}`}
       />
     </div>
   );

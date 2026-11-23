@@ -195,10 +195,10 @@ export default function ComissoesFuncionarios() {
             }
 
             // 2. Busca TODOS os clientes com pool_size definido (com ou sem funcionario_id)
-            //    Clientes sem funcionario_id = clientes do dono (Weverton)
+            //    Clientes sem funcionario_id ou atribuídos a Dono/Admin não geram comissão a pagar
             const { data: clientes, error: clientErr } = await supabase
                 .from('customers')
-                .select('funcionario_id, pool_size, price, profiles!customers_funcionario_id_fkey(full_name)')
+                .select('funcionario_id, pool_size, price, profiles!customers_funcionario_id_fkey(full_name, roles(name))')
                 .eq('company_id', profile.company_id)
                 .not('pool_size', 'is', null);
 
@@ -217,36 +217,40 @@ export default function ComissoesFuncionarios() {
 
             setNullCount(nullCountRes || 0);
 
-            // 4. Agrupa por funcionario_id; clientes sem funcionario_id vão para o Dono
+            // 4. Agrupa por funcionario_id; clientes sem funcionario_id ou de Dono/Admin recebem isDono = true
             const DONO_KEY = '__dono__';
             const mapa = {};
             (clientes || []).forEach((c) => {
-                // Se não tem funcionario_id, pertence ao dono
+                const profileObj = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
+                const rolesObj = profileObj?.roles;
+                const roleName = (Array.isArray(rolesObj) ? rolesObj[0]?.name : rolesObj?.name)?.toLowerCase() ?? '';
+                const isOwnerOrAdmin = !c.funcionario_id || roleName !== 'funcionario';
+
                 const id = c.funcionario_id ?? DONO_KEY;
                 const nome = c.funcionario_id
-                    ? (c.profiles?.full_name || 'Desconhecido')
-                    : 'Weverton';
+                    ? (profileObj?.full_name || 'Desconhecido')
+                    : 'Dono (Sem atribuição)';
 
                 if (!mapa[id]) mapa[id] = {
                     name: nome,
-                    isDono: id === DONO_KEY,
+                    isDono: isOwnerOrAdmin,
                     normal: { total: 0, count: 0 },
                     grande: { total: 0, count: 0 },
                 };
 
+                const price = Number(c.price) || 0;
                 if (c.pool_size === 'Normal') {
-                    mapa[id].normal.total += c.price || 0;
+                    mapa[id].normal.total = Math.round((mapa[id].normal.total + price) * 100) / 100;
                     mapa[id].normal.count += 1;
                 } else if (c.pool_size === 'Grande') {
-                    mapa[id].grande.total += c.price || 0;
+                    mapa[id].grande.total = Math.round((mapa[id].grande.total + price) * 100) / 100;
                     mapa[id].grande.count += 1;
                 }
             });
 
-            // Ordena: funcionários em ordem alfabética, Weverton (dono) sempre por último
+            // Ordena: funcionários em ordem alfabética, Dono/Admin sempre por último
             const lista = Object.values(mapa).sort((a, b) => {
-                if (a.isDono) return 1;
-                if (b.isDono) return -1;
+                if (a.isDono !== b.isDono) return a.isDono ? 1 : -1;
                 return a.name.localeCompare(b.name);
             });
             setFuncionarios(lista);
@@ -256,16 +260,24 @@ export default function ComissoesFuncionarios() {
         fetchData();
     }, [router]);
 
-    // Totais gerais
-    const totalComissoes = funcionarios.reduce((acc, f) => {
-        return acc
-            + (f.normal?.total || 0) * RATE_NORMAL
-            + (f.grande?.total || 0) * RATE_GRANDE;
-    }, 0);
+    // Totais gerais — apenas perfis Funcionario entram em "Comissões a pagar" (mesma regra do Financeiro)
+    const totalComissoes = Math.round(
+        funcionarios
+            .filter((f) => !f.isDono)
+            .reduce((acc, f) => {
+                return acc
+                    + Math.round((f.normal?.total || 0) * 100 * RATE_NORMAL)
+                    + Math.round((f.grande?.total || 0) * 100 * RATE_GRANDE);
+            }, 0)
+    ) / 100;
 
-    const totalFaturamento = funcionarios.reduce((acc, f) => {
-        return acc + (f.normal?.total || 0) + (f.grande?.total || 0);
-    }, 0);
+    const totalFuncionarios = funcionarios.filter((f) => !f.isDono).length;
+
+    const totalFaturamento = Math.round(
+        funcionarios.reduce((acc, f) => {
+            return acc + Math.round(((f.normal?.total || 0) + (f.grande?.total || 0)) * 100);
+        }, 0)
+    ) / 100;
 
     return (
         <main className="min-h-screen bg-[#fcfbf8]">
@@ -297,7 +309,7 @@ export default function ComissoesFuncionarios() {
                     </div>
                     <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 text-center">
                         <p className="text-xs text-slate-500 mb-1">Funcionários</p>
-                        <p className="text-base font-bold text-slate-800">{funcionarios.length}</p>
+                        <p className="text-base font-bold text-slate-800">{totalFuncionarios}</p>
                     </div>
                 </div>
 

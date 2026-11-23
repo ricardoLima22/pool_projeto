@@ -70,7 +70,7 @@ export default function Produtos() {
                         onClick={() => router.push('/produtos-clientes')}
                         className="flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-semibold text-[#008080] bg-teal-50 border border-teal-200/80 shadow-xs"
                     >
-                        Nos Clientes
+                        Ausentes
                     </button>
                     <button
                         onClick={() => router.push('/produtos/novo')}

@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import SplashScreen from '../../components/SplashScreen';
 import {
     loadCustomerProductsData,
-    setCustomerProductPresence,
+    addAbsentCustomerProducts,
+    removeAbsentCustomerProduct,
     assignCustomerToEmployee,
 } from '../../services/customerProducts';
 import {
@@ -13,16 +14,19 @@ import {
     Search,
     Package,
     Users,
-    CheckSquare,
+    AlertTriangle,
     ChevronDown,
     Check,
     User,
     Loader2,
     UserCheck,
+    Plus,
+    X,
+    Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function ProdutosNosClientesPage() {
+export default function ProdutosAusentesClientesPage() {
     const router = useRouter();
 
     const [loading, setLoading] = useState(true);
@@ -34,13 +38,19 @@ export default function ProdutosNosClientesPage() {
 
     // Pesquisa e filtros
     const [busca, setBusca] = useState('');
-    const [filtroProdutos, setFiltroProdutos] = useState('TODOS'); // 'TODOS' | 'COM_PRODUTOS' | 'SEM_PRODUTOS'
+    const [filtroAusentes, setFiltroAusentes] = useState('TODOS'); // 'TODOS' | 'COM_AUSENTES' | 'SEM_AUSENTES'
     const [filtroFuncionario, setFiltroFuncionario] = useState('');
 
-    // Controle de cards expandidos e salvamento em andamento
+    // Controle de cards expandidos e operações em andamento
     const [expandedIds, setExpandedIds] = useState({});
-    const [savingKeys, setSavingKeys] = useState({});
+    const [removingKeys, setRemovingKeys] = useState({});
+    const [addingCustomerId, setAddingCustomerId] = useState(null);
     const [assigningCustomerId, setAssigningCustomerId] = useState(null);
+
+    // Seletor inline para adicionar produtos ausentes por cliente
+    const [pickerCustomerId, setPickerCustomerId] = useState(null);
+    const [selectedToAdd, setSelectedToAdd] = useState([]);
+    const [pickerSearch, setPickerSearch] = useState('');
 
     useEffect(() => {
         let active = true;
@@ -61,7 +71,7 @@ export default function ProdutosNosClientesPage() {
                 setProducts(data.products);
                 setEmployees(data.employees);
             } catch (err) {
-                console.error('Erro ao carregar Produtos nos Clientes:', err);
+                console.error('Erro ao carregar Produtos Ausentes:', err);
                 toast.error(err?.message || 'Erro ao carregar dados.');
             } finally {
                 if (active) setLoading(false);
@@ -75,65 +85,134 @@ export default function ProdutosNosClientesPage() {
     }, [router]);
 
     const toggleExpand = (customerId) => {
-        setExpandedIds((prev) => ({
-            ...prev,
-            [customerId]: !prev[customerId],
-        }));
+        setExpandedIds((prev) => {
+            const nextExpanded = !prev[customerId];
+            if (!nextExpanded && pickerCustomerId === customerId) {
+                setPickerCustomerId(null);
+                setSelectedToAdd([]);
+                setPickerSearch('');
+            }
+            return {
+                ...prev,
+                [customerId]: nextExpanded,
+            };
+        });
     };
 
-    // Handler para marcar/desmarcar produto na residência do cliente (salvamento automático)
-    const handleToggleProduct = async (customerId, productId, currentlyPresent) => {
-        const key = `${customerId}_${productId}`;
-        if (savingKeys[key]) return;
+    const openAddPicker = (customerId) => {
+        if (pickerCustomerId === customerId) {
+            setPickerCustomerId(null);
+            setSelectedToAdd([]);
+            setPickerSearch('');
+            return;
+        }
+        setPickerCustomerId(customerId);
+        setSelectedToAdd([]);
+        setPickerSearch('');
+    };
 
-        const nextPresent = !currentlyPresent;
+    const closeAddPicker = () => {
+        setPickerCustomerId(null);
+        setSelectedToAdd([]);
+        setPickerSearch('');
+    };
+
+    const toggleSelectToAdd = (productId) => {
+        setSelectedToAdd((prev) =>
+            prev.includes(productId)
+                ? prev.filter((id) => id !== productId)
+                : [...prev, productId]
+        );
+    };
+
+    // Handler para adicionar um ou mais produtos à lista de ausentes do cliente
+    const handleConfirmAddAbsent = async (customerId) => {
+        const idsToAdd = Array.from(new Set(selectedToAdd.filter(Boolean)));
+        if (idsToAdd.length === 0 || addingCustomerId === customerId) return;
+
+        const targetCustomer = customers.find((c) => c.id === customerId);
+        const prevAbsentIds = targetCustomer?.absentProductIds || [];
+        const mergedIds = Array.from(new Set([...prevAbsentIds, ...idsToAdd]));
+
+        setAddingCustomerId(customerId);
 
         // Atualização otimista imediata
         setCustomers((prev) =>
-            prev.map((c) => {
-                if (c.id !== customerId) return c;
-                const currentSet = new Set(c.productIds || []);
-                if (nextPresent) {
-                    currentSet.add(productId);
-                } else {
-                    currentSet.delete(productId);
-                }
-                return {
-                    ...c,
-                    productIds: Array.from(currentSet),
-                };
-            })
+            prev.map((c) =>
+                c.id === customerId ? { ...c, absentProductIds: mergedIds } : c
+            )
         );
 
-        setSavingKeys((prev) => ({ ...prev, [key]: true }));
+        try {
+            await addAbsentCustomerProducts({
+                customerId,
+                productIds: idsToAdd,
+                companyId,
+            });
+            toast.success(
+                idsToAdd.length === 1
+                    ? 'Produto registrado como ausente.'
+                    : `${idsToAdd.length} produtos registrados como ausentes.`
+            );
+            closeAddPicker();
+        } catch (err) {
+            // Rollback em caso de erro de autorização ou falha de rede
+            setCustomers((prev) =>
+                prev.map((c) =>
+                    c.id === customerId
+                        ? { ...c, absentProductIds: prevAbsentIds }
+                        : c
+                )
+            );
+            toast.error(err?.message || 'Não foi possível registrar o produto ausente.');
+        } finally {
+            setAddingCustomerId(null);
+        }
+    };
+
+    // Handler para remover um produto da lista de ausentes do cliente
+    const handleRemoveAbsentProduct = async (customerId, productId) => {
+        const key = `${customerId}_${productId}`;
+        if (removingKeys[key]) return;
+
+        const targetCustomer = customers.find((c) => c.id === customerId);
+        const prevAbsentIds = targetCustomer?.absentProductIds || [];
+
+        // Atualização otimista imediata
+        setCustomers((prev) =>
+            prev.map((c) =>
+                c.id === customerId
+                    ? {
+                          ...c,
+                          absentProductIds: (c.absentProductIds || []).filter(
+                              (id) => id !== productId
+                          ),
+                      }
+                    : c
+            )
+        );
+
+        setRemovingKeys((prev) => ({ ...prev, [key]: true }));
 
         try {
-            await setCustomerProductPresence({
+            await removeAbsentCustomerProduct({
                 customerId,
                 productId,
                 companyId,
-                present: nextPresent,
             });
+            toast.success('Produto removido da lista de ausentes.');
         } catch (err) {
-            // Reverte em caso de erro de autorização ou falha de rede
+            // Rollback
             setCustomers((prev) =>
-                prev.map((c) => {
-                    if (c.id !== customerId) return c;
-                    const currentSet = new Set(c.productIds || []);
-                    if (currentlyPresent) {
-                        currentSet.add(productId);
-                    } else {
-                        currentSet.delete(productId);
-                    }
-                    return {
-                        ...c,
-                        productIds: Array.from(currentSet),
-                    };
-                })
+                prev.map((c) =>
+                    c.id === customerId
+                        ? { ...c, absentProductIds: prevAbsentIds }
+                        : c
+                )
             );
-            toast.error(err?.message || 'Não foi possível salvar a alteração.');
+            toast.error(err?.message || 'Não foi possível remover o produto ausente.');
         } finally {
-            setSavingKeys((prev) => {
+            setRemovingKeys((prev) => {
                 const next = { ...prev };
                 delete next[key];
                 return next;
@@ -198,27 +277,27 @@ export default function ProdutosNosClientesPage() {
         return customers.filter((c) => c.funcionario_id === filtroFuncionario);
     }, [customers, isDono, filtroFuncionario]);
 
-    // Indicadores gerais
+    // Indicadores gerais de produtos ausentes
     const indicadores = useMemo(() => {
         const totalClientes = customersBase.length;
-        let clientesComProdutos = 0;
-        let totalProdutosMarcados = 0;
+        let clientesComAusentes = 0;
+        let totalProdutosAusentes = 0;
 
         for (const c of customersBase) {
-            const count = c.productIds?.length || 0;
-            if (count > 0) clientesComProdutos += 1;
-            totalProdutosMarcados += count;
+            const count = c.absentProductIds?.length || 0;
+            if (count > 0) clientesComAusentes += 1;
+            totalProdutosAusentes += count;
         }
 
         return {
             totalClientes,
-            clientesComProdutos,
-            clientesSemProdutos: totalClientes - clientesComProdutos,
-            totalProdutosMarcados,
+            clientesComAusentes,
+            clientesSemAusentes: totalClientes - clientesComAusentes,
+            totalProdutosAusentes,
         };
     }, [customersBase]);
 
-    // Lista final após busca por nome + filtro de presença de produtos
+    // Lista final após busca por nome + filtro de ausências
     const clientesFiltrados = useMemo(() => {
         const termo = busca.trim().toLowerCase();
 
@@ -226,12 +305,12 @@ export default function ProdutosNosClientesPage() {
             const matchNome = !termo || (c.name || '').toLowerCase().includes(termo);
             if (!matchNome) return false;
 
-            const qtd = c.productIds?.length || 0;
-            if (filtroProdutos === 'COM_PRODUTOS') return qtd > 0;
-            if (filtroProdutos === 'SEM_PRODUTOS') return qtd === 0;
+            const qtd = c.absentProductIds?.length || 0;
+            if (filtroAusentes === 'COM_AUSENTES') return qtd > 0;
+            if (filtroAusentes === 'SEM_AUSENTES') return qtd === 0;
             return true;
         });
-    }, [customersBase, busca, filtroProdutos]);
+    }, [customersBase, busca, filtroAusentes]);
 
     // Mapa auxiliar de produtos por ID para exibir nomes rápidos
     const productById = useMemo(() => {
@@ -243,7 +322,7 @@ export default function ProdutosNosClientesPage() {
     }, [products]);
 
     if (loading) {
-        return <SplashScreen message="Carregando produtos nos clientes..." />;
+        return <SplashScreen message="Carregando produtos ausentes..." />;
     }
 
     return (
@@ -261,12 +340,12 @@ export default function ProdutosNosClientesPage() {
                     </button>
                     <div>
                         <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-800 leading-tight">
-                            Produtos nos Clientes
+                            Produtos Ausentes
                         </h1>
                         <p className="text-xs text-slate-500">
                             {isDono
-                                ? 'Visão completa de todos os clientes'
-                                : 'Clientes designados a você'}
+                                ? 'Controle de produtos faltantes nos clientes'
+                                : 'Produtos faltantes nos clientes designados a você'}
                         </p>
                     </div>
                 </div>
@@ -299,26 +378,26 @@ export default function ProdutosNosClientesPage() {
                     </div>
 
                     <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-3 sm:p-4 text-center flex flex-col justify-center">
-                        <div className="flex justify-center text-emerald-500 mb-1">
-                            <Package className="w-5 h-5" />
+                        <div className="flex justify-center text-amber-500 mb-1">
+                            <AlertTriangle className="w-5 h-5" />
                         </div>
-                        <span className="text-lg sm:text-xl font-bold tracking-tight text-emerald-600">
-                            {indicadores.clientesComProdutos}
+                        <span className="text-lg sm:text-xl font-bold tracking-tight text-amber-600">
+                            {indicadores.clientesComAusentes}
                         </span>
                         <p className="text-[11px] font-medium text-slate-500 mt-0.5 truncate">
-                            Com produtos
+                            Com ausências
                         </p>
                     </div>
 
                     <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-3 sm:p-4 text-center flex flex-col justify-center">
                         <div className="flex justify-center text-[#008080] mb-1">
-                            <CheckSquare className="w-5 h-5" />
+                            <Package className="w-5 h-5" />
                         </div>
                         <span className="text-lg sm:text-xl font-bold tracking-tight text-[#008080]">
-                            {indicadores.totalProdutosMarcados}
+                            {indicadores.totalProdutosAusentes}
                         </span>
                         <p className="text-[11px] font-medium text-slate-500 mt-0.5 truncate">
-                            Produtos marcados
+                            Produtos ausentes
                         </p>
                     </div>
                 </div>
@@ -356,13 +435,13 @@ export default function ProdutosNosClientesPage() {
                     </div>
                 )}
 
-                {/* Filtros: Todos / Clientes com produtos / Clientes sem produtos */}
+                {/* Filtros: Todos / Com ausências / Sem ausências */}
                 <div className="bg-white rounded-xl border border-slate-200 p-1 flex gap-1 shadow-sm">
                     <button
                         type="button"
-                        onClick={() => setFiltroProdutos('TODOS')}
+                        onClick={() => setFiltroAusentes('TODOS')}
                         className={`flex-1 py-2 px-2 text-xs font-bold rounded-lg transition-all ${
-                            filtroProdutos === 'TODOS'
+                            filtroAusentes === 'TODOS'
                                 ? 'bg-[#008080] text-white shadow-sm'
                                 : 'text-slate-500 hover:text-slate-800'
                         }`}
@@ -371,36 +450,60 @@ export default function ProdutosNosClientesPage() {
                     </button>
                     <button
                         type="button"
-                        onClick={() => setFiltroProdutos('COM_PRODUTOS')}
+                        onClick={() => setFiltroAusentes('COM_AUSENTES')}
                         className={`flex-1 py-2 px-2 text-xs font-bold rounded-lg transition-all ${
-                            filtroProdutos === 'COM_PRODUTOS'
+                            filtroAusentes === 'COM_AUSENTES'
                                 ? 'bg-[#008080] text-white shadow-sm'
                                 : 'text-slate-500 hover:text-slate-800'
                         }`}
                     >
-                        Com produtos ({indicadores.clientesComProdutos})
+                        Com ausências ({indicadores.clientesComAusentes})
                     </button>
                     <button
                         type="button"
-                        onClick={() => setFiltroProdutos('SEM_PRODUTOS')}
+                        onClick={() => setFiltroAusentes('SEM_AUSENTES')}
                         className={`flex-1 py-2 px-2 text-xs font-bold rounded-lg transition-all ${
-                            filtroProdutos === 'SEM_PRODUTOS'
+                            filtroAusentes === 'SEM_AUSENTES'
                                 ? 'bg-[#008080] text-white shadow-sm'
                                 : 'text-slate-500 hover:text-slate-800'
                         }`}
                     >
-                        Sem produtos ({indicadores.clientesSemProdutos})
+                        Sem ausências ({indicadores.clientesSemAusentes})
                     </button>
                 </div>
 
                 {/* Listagem de Clientes em Cards Expansíveis */}
                 <div className="space-y-3">
                     {clientesFiltrados.map((cliente) => {
-                        const markedIds = cliente.productIds || [];
-                        const markedSet = new Set(markedIds);
-                        const qtd = markedIds.length;
+                        const absentIds = cliente.absentProductIds || [];
+                        const absentSet = new Set(absentIds);
+                        const absentProducts = absentIds
+                            .map((pid) => productById[pid])
+                            .filter(Boolean)
+                            .sort((a, b) => a.name.localeCompare(b.name));
+                        const qtd = absentProducts.length;
                         const isExpanded = !!expandedIds[cliente.id];
-                        const labelQtd = `${qtd} ${qtd === 1 ? 'produto' : 'produtos'}`;
+                        const isPickerOpen = pickerCustomerId === cliente.id;
+                        const isAdding = addingCustomerId === cliente.id;
+                        const labelQtd =
+                            qtd === 0
+                                ? 'Sem ausências'
+                                : `${qtd} ${qtd === 1 ? 'ausente' : 'ausentes'}`;
+
+                        const availableToAdd = isPickerOpen
+                            ? products.filter((p) => {
+                                  if (absentSet.has(p.id)) return false;
+                                  const term = pickerSearch.trim().toLowerCase();
+                                  if (!term) return true;
+                                  return (
+                                      (p.name || '').toLowerCase().includes(term) ||
+                                      (p.brand_name || '').toLowerCase().includes(term)
+                                  );
+                              })
+                            : [];
+                        const totalAvailableCount = products.filter(
+                            (p) => !absentSet.has(p.id)
+                        ).length;
 
                         return (
                             <div
@@ -416,16 +519,7 @@ export default function ProdutosNosClientesPage() {
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
                                             <p className="font-bold text-slate-800 text-sm sm:text-base truncate">
-                                                {cliente.name} —{' '}
-                                                <span
-                                                    className={
-                                                        qtd > 0
-                                                            ? 'text-[#008080]'
-                                                            : 'text-slate-400 font-semibold'
-                                                    }
-                                                >
-                                                    {labelQtd}
-                                                </span>
+                                                {cliente.name}
                                             </p>
                                         </div>
 
@@ -438,22 +532,18 @@ export default function ProdutosNosClientesPage() {
                                             </div>
                                         )}
 
-                                        {/* Resumo rápido dos produtos presentes quando o card está fechado */}
+                                        {/* Resumo rápido dos produtos ausentes quando o card está fechado */}
                                         {!isExpanded && qtd > 0 && (
                                             <div className="flex flex-wrap gap-1.5 pt-1">
-                                                {markedIds.map((pid) => {
-                                                    const prod = productById[pid];
-                                                    if (!prod) return null;
-                                                    return (
-                                                        <span
-                                                            key={pid}
-                                                            className="inline-flex items-center gap-1 text-[10px] font-semibold bg-teal-50 text-[#008080] border border-teal-200/70 px-2 py-0.5 rounded-full"
-                                                        >
-                                                            <Check className="w-2.5 h-2.5" />
-                                                            {prod.name}
-                                                        </span>
-                                                    );
-                                                })}
+                                                {absentProducts.map((prod) => (
+                                                    <span
+                                                        key={prod.id}
+                                                        className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 px-2 py-0.5 rounded-full"
+                                                    >
+                                                        <AlertTriangle className="w-2.5 h-2.5" />
+                                                        {prod.name}
+                                                    </span>
+                                                ))}
                                             </div>
                                         )}
                                     </div>
@@ -462,7 +552,7 @@ export default function ProdutosNosClientesPage() {
                                         <span
                                             className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
                                                 qtd > 0
-                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
                                                     : 'bg-slate-100 text-slate-500 border-slate-200'
                                             }`}
                                         >
@@ -476,7 +566,7 @@ export default function ProdutosNosClientesPage() {
                                     </div>
                                 </button>
 
-                                {/* Corpo Expandido: Designação (para o Dono) + Checkboxes de Produtos */}
+                                {/* Corpo Expandido: Designação (para o Dono) + Seção Produtos Ausentes */}
                                 {isExpanded && (
                                     <div className="px-4 pb-4 pt-3 border-t border-slate-100 bg-slate-50/40 space-y-4">
                                         {/* Controle de designação de funcionário — exclusivo para o Dono */}
@@ -512,71 +602,185 @@ export default function ProdutosNosClientesPage() {
                                             </div>
                                         )}
 
-                                        {/* Lista de Produtos com Checkboxes */}
-                                        <div>
-                                            <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-2">
-                                                Produtos na residência deste cliente
-                                            </p>
+                                        {/* Seção Produtos Ausentes */}
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="text-[10px] font-bold tracking-wider text-slate-600 uppercase flex items-center gap-1.5">
+                                                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                                                    Produtos Ausentes
+                                                </p>
 
+                                                <button
+                                                    type="button"
+                                                    disabled={products.length === 0 || totalAvailableCount === 0}
+                                                    onClick={() => openAddPicker(cliente.id)}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#008080] text-white hover:bg-[#006b6b] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                                                >
+                                                    {isPickerOpen ? (
+                                                        <>
+                                                            <X className="w-3.5 h-3.5" />
+                                                            Fechar
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Plus className="w-3.5 h-3.5" />
+                                                            Adicionar ausente
+                                                        </>
+                                                    )}
+                                                </button>
+                                            </div>
+
+                                            {/* Painel de seleção para adicionar produtos ausentes */}
+                                            {isPickerOpen && (
+                                                <div className="bg-white rounded-xl border border-[#008080]/30 p-3 space-y-3 shadow-xs">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <p className="text-xs font-bold text-slate-700">
+                                                            Selecionar produtos ausentes da empresa
+                                                        </p>
+                                                        {selectedToAdd.length > 0 && (
+                                                            <span className="text-[11px] font-semibold text-[#008080]">
+                                                                {selectedToAdd.length}{' '}
+                                                                {selectedToAdd.length === 1
+                                                                    ? 'selecionado'
+                                                                    : 'selecionados'}
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    {totalAvailableCount > 5 && (
+                                                        <div className="relative">
+                                                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                                                            <input
+                                                                type="text"
+                                                                placeholder="Filtrar produto..."
+                                                                value={pickerSearch}
+                                                                onChange={(e) =>
+                                                                    setPickerSearch(e.target.value)
+                                                                }
+                                                                className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#008080]"
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {availableToAdd.length === 0 ? (
+                                                        <p className="text-xs text-slate-400 text-center py-2">
+                                                            {totalAvailableCount === 0
+                                                                ? 'Todos os produtos cadastrados já estão na lista de ausentes.'
+                                                                : 'Nenhum produto encontrado para o filtro informado.'}
+                                                        </p>
+                                                    ) : (
+                                                        <div className="max-h-56 overflow-y-auto space-y-1.5 pr-0.5">
+                                                            {availableToAdd.map((prod) => {
+                                                                const isSelected =
+                                                                    selectedToAdd.includes(prod.id);
+                                                                return (
+                                                                    <button
+                                                                        key={prod.id}
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            toggleSelectToAdd(prod.id)
+                                                                        }
+                                                                        className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-lg border text-left transition-all ${
+                                                                            isSelected
+                                                                                ? 'bg-teal-50/70 border-[#008080]/50'
+                                                                                : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
+                                                                        }`}
+                                                                    >
+                                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                                            <div
+                                                                                className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-colors ${
+                                                                                    isSelected
+                                                                                        ? 'bg-[#008080] border-[#008080] text-white'
+                                                                                        : 'bg-white border-slate-300'
+                                                                                }`}
+                                                                            >
+                                                                                {isSelected && (
+                                                                                    <Check className="w-3 h-3 stroke-[3]" />
+                                                                                )}
+                                                                            </div>
+                                                                            <div className="min-w-0">
+                                                                                <p className="text-xs font-semibold text-slate-800 truncate">
+                                                                                    {prod.name}
+                                                                                </p>
+                                                                                {prod.brand_name && (
+                                                                                    <p className="text-[10px] text-slate-400 truncate">
+                                                                                        {prod.brand_name}
+                                                                                    </p>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+
+                                                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                                                        <button
+                                                            type="button"
+                                                            onClick={closeAddPicker}
+                                                            disabled={isAdding}
+                                                            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                                                        >
+                                                            Cancelar
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                selectedToAdd.length === 0 || isAdding
+                                                            }
+                                                            onClick={() =>
+                                                                handleConfirmAddAbsent(cliente.id)
+                                                            }
+                                                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#008080] text-white hover:bg-[#006b6b] transition-colors disabled:opacity-50"
+                                                        >
+                                                            {isAdding && (
+                                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                            )}
+                                                            Confirmar
+                                                            {selectedToAdd.length > 0
+                                                                ? ` (${selectedToAdd.length})`
+                                                                : ''}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Lista de Produtos Ausentes do Cliente */}
                                             {products.length === 0 ? (
                                                 <div className="bg-white rounded-xl border border-slate-200 p-4 text-center">
                                                     <p className="text-xs text-slate-400">
                                                         Nenhum produto cadastrado na empresa.
                                                     </p>
                                                 </div>
+                                            ) : absentProducts.length === 0 ? (
+                                                <div className="bg-white rounded-xl border border-dashed border-slate-200 p-4 text-center">
+                                                    <p className="text-xs font-medium text-slate-500">
+                                                        Nenhum produto ausente registrado para este cliente.
+                                                    </p>
+                                                    <p className="text-[11px] text-slate-400 mt-0.5">
+                                                        Use &ldquo;Adicionar ausente&rdquo; para registrar produtos que estejam faltando na residência.
+                                                    </p>
+                                                </div>
                                             ) : (
                                                 <div className="space-y-2">
-                                                    {products.map((produto) => {
-                                                        const isChecked = markedSet.has(produto.id);
-                                                        const isSaving =
-                                                            !!savingKeys[
-                                                                `${cliente.id}_${produto.id}`
-                                                            ];
+                                                    {absentProducts.map((produto) => {
+                                                        const removeKey = `${cliente.id}_${produto.id}`;
+                                                        const isRemoving = !!removingKeys[removeKey];
 
                                                         return (
-                                                            <button
+                                                            <div
                                                                 key={produto.id}
-                                                                type="button"
-                                                                disabled={isSaving}
-                                                                onClick={() =>
-                                                                    handleToggleProduct(
-                                                                        cliente.id,
-                                                                        produto.id,
-                                                                        isChecked
-                                                                    )
-                                                                }
-                                                                role="checkbox"
-                                                                aria-checked={isChecked}
-                                                                className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all active:scale-[0.99] ${
-                                                                    isChecked
-                                                                        ? 'bg-teal-50/70 border-[#008080]/40 shadow-xs'
-                                                                        : 'bg-white border-slate-200 hover:border-slate-300'
-                                                                } ${isSaving ? 'opacity-70' : ''}`}
+                                                                className={`flex items-center justify-between gap-3 p-3 rounded-xl border bg-white border-amber-200/80 shadow-xs transition-opacity ${
+                                                                    isRemoving ? 'opacity-60' : ''
+                                                                }`}
                                                             >
                                                                 <div className="flex items-center gap-3 min-w-0">
-                                                                    {/* Checkbox */}
-                                                                    <div
-                                                                        className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
-                                                                            isChecked
-                                                                                ? 'bg-[#008080] border-[#008080] text-white'
-                                                                                : 'bg-white border-slate-300'
-                                                                        }`}
-                                                                    >
-                                                                        {isSaving ? (
-                                                                            <Loader2 className="w-3.5 h-3.5 animate-spin text-current" />
-                                                                        ) : isChecked ? (
-                                                                            <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                                                        ) : null}
+                                                                    <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center shrink-0">
+                                                                        <AlertTriangle className="w-4 h-4" />
                                                                     </div>
-
                                                                     <div className="min-w-0">
-                                                                        <p
-                                                                            className={`text-sm font-semibold truncate ${
-                                                                                isChecked
-                                                                                    ? 'text-slate-900'
-                                                                                    : 'text-slate-700'
-                                                                            }`}
-                                                                        >
+                                                                        <p className="text-sm font-semibold text-slate-800 truncate">
                                                                             {produto.name}
                                                                         </p>
                                                                         {produto.brand_name && (
@@ -587,16 +791,26 @@ export default function ProdutosNosClientesPage() {
                                                                     </div>
                                                                 </div>
 
-                                                                <span
-                                                                    className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0 ${
-                                                                        isChecked
-                                                                            ? 'bg-[#008080]/10 text-[#008080]'
-                                                                            : 'text-slate-400'
-                                                                    }`}
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isRemoving}
+                                                                    onClick={() =>
+                                                                        handleRemoveAbsentProduct(
+                                                                            cliente.id,
+                                                                            produto.id
+                                                                        )
+                                                                    }
+                                                                    aria-label={`Remover ${produto.name} da lista de ausentes`}
+                                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200/80 hover:bg-rose-100 transition-colors shrink-0 disabled:opacity-50"
                                                                 >
-                                                                    {isChecked ? 'Presente' : 'Ausente'}
-                                                                </span>
-                                                            </button>
+                                                                    {isRemoving ? (
+                                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                    ) : (
+                                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                                    )}
+                                                                    Remover
+                                                                </button>
+                                                            </div>
                                                         );
                                                     })}
                                                 </div>
@@ -615,10 +829,10 @@ export default function ProdutosNosClientesPage() {
                                 Nenhum cliente encontrado.
                             </p>
                             <p className="text-slate-400 text-xs mt-1">
-                                {busca || filtroProdutos !== 'TODOS' || filtroFuncionario
+                                {busca || filtroAusentes !== 'TODOS' || filtroFuncionario
                                     ? 'Tente ajustar a pesquisa ou os filtros selecionados.'
                                     : isDono
-                                    ? 'Cadastre clientes para gerenciar os produtos nas residências.'
+                                    ? 'Cadastre clientes para controlar os produtos ausentes nas residências.'
                                     : 'Você ainda não possui clientes designados ao seu perfil.'}
                             </p>
                         </div>
@@ -628,4 +842,3 @@ export default function ProdutosNosClientesPage() {
         </main>
     );
 }
-

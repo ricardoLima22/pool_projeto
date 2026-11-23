@@ -1,11 +1,16 @@
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends
 from database import supabase
-from schemas import CustomerProductToggleSchema, CustomerDesignationSchema
+from schemas import (
+    CustomerAbsentProductsAddSchema,
+    CustomerAbsentProductRemoveSchema,
+    CustomerDesignationSchema,
+)
 from security import verificar_token
 
 router = APIRouter(
     prefix="/produtos-clientes",
-    tags=["Produtos nos Clientes"],
+    tags=["Produtos Ausentes nos Clientes"],
 )
 
 
@@ -44,7 +49,7 @@ def _obter_contexto_usuario(token_payload: dict) -> dict:
 
 
 @router.get("/")
-async def listar_produtos_nos_clientes(token_payload: dict = Depends(verificar_token)):
+async def listar_produtos_ausentes_nos_clientes(token_payload: dict = Depends(verificar_token)):
     try:
         ctx = _obter_contexto_usuario(token_payload)
         company_id = ctx["company_id"]
@@ -74,15 +79,16 @@ async def listar_produtos_nos_clientes(token_payload: dict = Depends(verificar_t
         produtos = res_produtos.data or []
         valid_product_ids = {str(p["id"]) for p in produtos}
 
-        # 3. Busca os produtos marcados nos clientes permitidos
+        # 3. Busca apenas os produtos marcados como ausentes nos clientes permitidos
         customer_ids = [str(c["id"]) for c in clientes]
-        marked_by_customer = {cid: [] for cid in customer_ids}
+        absent_by_customer = {cid: [] for cid in customer_ids}
 
         if customer_ids:
             res_vinculos = (
                 supabase.table("customer_products")
                 .select("customer_id, product_id")
                 .eq("company_id", company_id)
+                .eq("is_absent", True)
                 .in_("customer_id", customer_ids)
                 .execute()
             )
@@ -90,24 +96,24 @@ async def listar_produtos_nos_clientes(token_payload: dict = Depends(verificar_t
             for row in res_vinculos.data or []:
                 cid = str(row["customer_id"])
                 pid = str(row["product_id"])
-                if cid in marked_by_customer and pid in valid_product_ids and (cid, pid) not in seen:
+                if cid in absent_by_customer and pid in valid_product_ids and (cid, pid) not in seen:
                     seen.add((cid, pid))
-                    marked_by_customer[cid].append(pid)
+                    absent_by_customer[cid].append(pid)
 
         clientes_formatados = []
-        clientes_com_produtos = 0
-        total_produtos_marcados = 0
+        clientes_com_ausentes = 0
+        total_produtos_ausentes = 0
 
         for c in clientes:
             cid = str(c["id"])
-            pids = marked_by_customer.get(cid, [])
+            pids = absent_by_customer.get(cid, [])
             if len(pids) > 0:
-                clientes_com_produtos += 1
-            total_produtos_marcados += len(pids)
+                clientes_com_ausentes += 1
+            total_produtos_ausentes += len(pids)
             clientes_formatados.append({
                 **c,
-                "product_ids": pids,
-                "products_count": len(pids),
+                "absent_product_ids": pids,
+                "absent_products_count": len(pids),
             })
 
         return {
@@ -115,8 +121,8 @@ async def listar_produtos_nos_clientes(token_payload: dict = Depends(verificar_t
             "is_dono": is_dono,
             "indicadores": {
                 "total_clientes": len(clientes_formatados),
-                "clientes_com_produtos": clientes_com_produtos,
-                "total_produtos_marcados": total_produtos_marcados,
+                "clientes_com_ausentes": clientes_com_ausentes,
+                "total_produtos_ausentes": total_produtos_ausentes,
             },
             "customers": clientes_formatados,
             "products": produtos,
@@ -127,9 +133,95 @@ async def listar_produtos_nos_clientes(token_payload: dict = Depends(verificar_t
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/toggle")
-async def alterar_produto_no_cliente(
-    dados: CustomerProductToggleSchema,
+@router.post("/ausentes")
+async def adicionar_produtos_ausentes(
+    dados: CustomerAbsentProductsAddSchema,
+    token_payload: dict = Depends(verificar_token),
+):
+    try:
+        ctx = _obter_contexto_usuario(token_payload)
+        company_id = ctx["company_id"]
+        user_id = ctx["user_id"]
+        is_dono = ctx["is_dono"]
+
+        customer_id = str(dados.customer_id)
+        raw_ids = list(dados.product_ids or [])
+        if dados.product_id:
+            raw_ids.append(dados.product_id)
+
+        unique_product_ids = list(dict.fromkeys(str(pid) for pid in raw_ids))
+        if not unique_product_ids:
+            raise HTTPException(
+                status_code=400,
+                detail="Informe ao menos um produto (product_id ou product_ids).",
+            )
+
+        # Valida cliente e permissão
+        res_cliente = (
+            supabase.table("customers")
+            .select("id, company_id, funcionario_id")
+            .eq("id", customer_id)
+            .eq("company_id", company_id)
+            .single()
+            .execute()
+        )
+        cliente = res_cliente.data
+        if not cliente:
+            raise HTTPException(status_code=404, detail="Cliente não encontrado.")
+
+        if not is_dono and str(cliente.get("funcionario_id") or "") != user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Acesso negado: você só pode alterar produtos ausentes de clientes designados a você.",
+            )
+
+        # Valida se todos os produtos pertencem à empresa
+        res_produtos = (
+            supabase.table("products")
+            .select("id")
+            .eq("company_id", company_id)
+            .in_("id", unique_product_ids)
+            .execute()
+        )
+        encontrados = {str(p["id"]) for p in (res_produtos.data or [])}
+        if len(encontrados) != len(unique_product_ids):
+            raise HTTPException(
+                status_code=404,
+                detail="Um ou mais produtos não foram encontrados para esta empresa.",
+            )
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        rows = [
+            {
+                "customer_id": customer_id,
+                "product_id": pid,
+                "company_id": company_id,
+                "is_absent": True,
+                "updated_by": user_id,
+                "updated_at": now_iso,
+            }
+            for pid in unique_product_ids
+        ]
+
+        supabase.table("customer_products").upsert(
+            rows,
+            on_conflict="customer_id,product_id",
+        ).execute()
+
+        return {
+            "status": "sucesso",
+            "customer_id": customer_id,
+            "product_ids": unique_product_ids,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/ausentes")
+async def remover_produto_ausente(
+    dados: CustomerAbsentProductRemoveSchema,
     token_payload: dict = Depends(verificar_token),
 ):
     try:
@@ -157,41 +249,32 @@ async def alterar_produto_no_cliente(
         if not is_dono and str(cliente.get("funcionario_id") or "") != user_id:
             raise HTTPException(
                 status_code=403,
-                detail="Acesso negado: você só pode alterar produtos de clientes designados a você.",
+                detail="Acesso negado: você só pode alterar produtos ausentes de clientes designados a você.",
             )
 
-        # Valida produto da empresa
-        res_produto = (
-            supabase.table("products")
-            .select("id")
-            .eq("id", product_id)
-            .eq("company_id", company_id)
-            .single()
-            .execute()
-        )
-        if not res_produto.data:
-            raise HTTPException(status_code=404, detail="Produto não encontrado.")
+        now_iso = datetime.now(timezone.utc).isoformat()
 
-        if dados.present:
-            supabase.table("customer_products").upsert(
-                {
-                    "customer_id": customer_id,
-                    "product_id": product_id,
-                    "company_id": company_id,
-                    "updated_by": user_id,
-                },
-                on_conflict="customer_id,product_id",
-            ).execute()
-        else:
-            supabase.table("customer_products").delete().eq(
-                "customer_id", customer_id
-            ).eq("product_id", product_id).eq("company_id", company_id).execute()
+        # Exclui vínculos novos de ausência e preserva registros históricos (legacy_present = true)
+        supabase.table("customer_products").delete().eq(
+            "customer_id", customer_id
+        ).eq("product_id", product_id).eq("company_id", company_id).eq(
+            "legacy_present", False
+        ).execute()
+
+        supabase.table("customer_products").update(
+            {
+                "is_absent": False,
+                "updated_by": user_id,
+                "updated_at": now_iso,
+            }
+        ).eq("customer_id", customer_id).eq("product_id", product_id).eq(
+            "company_id", company_id
+        ).eq("legacy_present", True).execute()
 
         return {
             "status": "sucesso",
             "customer_id": customer_id,
             "product_id": product_id,
-            "present": dados.present,
         }
     except HTTPException:
         raise
@@ -260,4 +343,3 @@ async def designar_cliente_funcionario(
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
-

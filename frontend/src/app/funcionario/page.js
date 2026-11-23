@@ -260,7 +260,7 @@ export default function EmployeeDashboard() {
                     </button>
                 </div>
 
-                {/* Produtos nos Clientes CTA */}
+                {/* Produtos Ausentes CTA */}
                 <div className="animate-slide-up mb-8" style={{ animationDelay: "0.18s" }}>
                     <button
                         onClick={() => router.push('/produtos-clientes')}
@@ -271,8 +271,8 @@ export default function EmployeeDashboard() {
                                 <Package className="h-5 w-5" />
                             </div>
                             <div>
-                                <p className="font-bold text-slate-800 text-sm">Produtos nos Clientes</p>
-                                <p className="text-xs text-slate-500 mt-0.5">Gerencie os produtos presentes em seus clientes</p>
+                                <p className="font-bold text-slate-800 text-sm">Produtos Ausentes</p>
+                                <p className="text-xs text-slate-500 mt-0.5">Gerencie os produtos faltantes nos seus clientes</p>
                             </div>
                         </div>
                         <span className="text-xs font-bold text-[#008080] bg-teal-50 px-3 py-1.5 rounded-full border border-teal-200/70">

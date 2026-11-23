@@ -43,10 +43,14 @@ class VisitaSchema(BaseModel):
     sent_to_whatsapp: Optional[bool] = False
     photo_url: Optional[str] = None
 
-class CustomerProductToggleSchema(BaseModel):
+class CustomerAbsentProductsAddSchema(BaseModel):
+    customer_id: UUID
+    product_id: Optional[UUID] = None
+    product_ids: Optional[List[UUID]] = None
+
+class CustomerAbsentProductRemoveSchema(BaseModel):
     customer_id: UUID
     product_id: UUID
-    present: bool
 
 class CustomerDesignationSchema(BaseModel):
     funcionario_id: Optional[UUID] = None

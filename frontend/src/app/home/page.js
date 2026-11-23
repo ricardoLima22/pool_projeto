@@ -329,7 +329,7 @@ export default function Dashboard() {
                             <QuickCard onClick={() => router.push('/clientes/novo')} icon={<UserPlus className="h-5 w-5 text-blue-500" />} title="Novo Cliente" subtitle="Cadastrar" />
                             <QuickCard onClick={() => router.push('/produtos')} icon={<Package className="h-5 w-5 text-blue-500" />} title="Meus Produtos" subtitle="Seu estoque" />
                             <QuickCard onClick={() => router.push('/produtos/novo')} icon={<PlusCircle className="h-5 w-5 text-blue-500" />} title="Novo Produto" subtitle="Cadastrar" />
-                            <QuickCard onClick={() => router.push('/produtos-clientes')} icon={<Package className="h-5 w-5 text-blue-500" />} title="Produtos nos Clientes" subtitle="Controle nas residências" />
+                            <QuickCard onClick={() => router.push('/produtos-clientes')} icon={<Package className="h-5 w-5 text-blue-500" />} title="Produtos Ausentes" subtitle="Faltantes nos clientes" />
                             {/* <QuickCard onClick={() => router.push('/chamados')} icon={<Calendar className="h-5 w-5 text-blue-500" />} title="Meus Chamados" subtitle="Agendamentos" /> */}
                             {/* <QuickCard onClick={() => router.push('/chamados/novo')} icon={<PlusCircle className="h-5 w-5 text-blue-500" />} title="Novo Chamado" subtitle="Gerar serviço" /> */}
                             <QuickCard onClick={() => router.push('/funcionarios/comissoes')} icon={<Wallet className="h-5 w-5 text-blue-500" />} title="Comissões" subtitle="Fechamento mensal" />

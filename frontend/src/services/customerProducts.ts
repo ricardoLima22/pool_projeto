@@ -15,7 +15,7 @@ export type CompanyEmployee = {
   role_name: string;
 };
 
-export type CustomerWithProducts = {
+export type CustomerWithAbsentProducts = {
   id: string;
   name: string;
   address: string | null;
@@ -24,15 +24,15 @@ export type CustomerWithProducts = {
   company_id: string;
   funcionario_id: string | null;
   funcionario_name: string | null;
-  productIds: string[];
+  absentProductIds: string[];
 };
 
-export type CustomerProductsInitialData = {
+export type CustomerAbsentProductsInitialData = {
   userId: string;
   companyId: string;
   isDono: boolean;
   roleName: string;
-  customers: CustomerWithProducts[];
+  customers: CustomerWithAbsentProducts[];
   products: CompanyProduct[];
   employees: CompanyEmployee[];
 };
@@ -41,10 +41,10 @@ export type CustomerProductsInitialData = {
 
 /**
  * Carrega os clientes permitidos pelo perfil do usuário autenticado,
- * os produtos da empresa, os vínculos de produtos presentes em cada cliente
+ * os produtos da empresa, os vínculos de produtos AUSENTES em cada cliente
  * e (para o Dono/Admin) a lista de funcionários para designação.
  */
-export async function loadCustomerProductsData(): Promise<CustomerProductsInitialData | null> {
+export async function loadCustomerProductsData(): Promise<CustomerAbsentProductsInitialData | null> {
   const {
     data: { user },
     error: authError,
@@ -73,8 +73,11 @@ export async function loadCustomerProductsData(): Promise<CustomerProductsInitia
   const isDono = normalizedRole === "dono" || normalizedRole === "admin";
   const companyId = profile.company_id as string;
 
-  // 1. Busca clientes via RPC segura no banco (que valida Dono vs Funcionário diretamente no Postgres)
-  const [customersRpcRes, productsRes, customerProductsRes, employeesRes] =
+  // 1. Busca clientes via RPC segura no banco (valida Dono vs Funcionário no Postgres)
+  // 2. Busca produtos da empresa
+  // 3. Busca apenas vínculos marcados como ausentes (is_absent = true)
+  // 4. Para Dono/Admin, busca funcionários ativos para designação
+  const [customersRpcRes, productsRes, absentProductsRes, employeesRes] =
     await Promise.all([
       supabase.rpc("get_accessible_customers_for_products"),
       supabase
@@ -85,7 +88,8 @@ export async function loadCustomerProductsData(): Promise<CustomerProductsInitia
       supabase
         .from("customer_products")
         .select("customer_id, product_id")
-        .eq("company_id", companyId),
+        .eq("company_id", companyId)
+        .eq("is_absent", true),
       isDono
         ? supabase
             .from("profiles")
@@ -102,38 +106,43 @@ export async function loadCustomerProductsData(): Promise<CustomerProductsInitia
   if (productsRes.error) {
     throw productsRes.error;
   }
-  if (customerProductsRes.error) {
-    throw customerProductsRes.error;
+  if (absentProductsRes.error) {
+    throw absentProductsRes.error;
   }
 
   // Mapeia os produtos válidos da empresa (para ignorar vínculos órfãos se houver)
   const validProductIds = new Set<string>();
-  const products: CompanyProduct[] = (productsRes.data ?? []).map((p: Record<string, unknown>) => {
-    const id = String(p.id);
-    validProductIds.add(id);
-    const brandsField = p.brands as { name?: string } | { name?: string }[] | null;
-    const brandName = Array.isArray(brandsField)
-      ? brandsField[0]?.name ?? null
-      : brandsField?.name ?? null;
+  const products: CompanyProduct[] = (productsRes.data ?? []).map(
+    (p: Record<string, unknown>) => {
+      const id = String(p.id);
+      validProductIds.add(id);
+      const brandsField = p.brands as
+        | { name?: string }
+        | { name?: string }[]
+        | null;
+      const brandName = Array.isArray(brandsField)
+        ? brandsField[0]?.name ?? null
+        : brandsField?.name ?? null;
 
-    return {
-      id,
-      name: String(p.name ?? ""),
-      unit: String(p.unit ?? ""),
-      brand_name: brandName,
-    };
-  });
+      return {
+        id,
+        name: String(p.name ?? ""),
+        unit: String(p.unit ?? ""),
+        brand_name: brandName,
+      };
+    }
+  );
 
-  // Agrupa product_ids por customer_id evitando duplicatas
-  const productsByCustomer = new Map<string, Set<string>>();
-  for (const row of customerProductsRes.data ?? []) {
+  // Agrupa product_ids ausentes por customer_id evitando duplicatas
+  const absentByCustomer = new Map<string, Set<string>>();
+  for (const row of absentProductsRes.data ?? []) {
     const cId = String(row.customer_id);
     const pId = String(row.product_id);
     if (!validProductIds.has(pId)) continue;
-    if (!productsByCustomer.has(cId)) {
-      productsByCustomer.set(cId, new Set<string>());
+    if (!absentByCustomer.has(cId)) {
+      absentByCustomer.set(cId, new Set<string>());
     }
-    productsByCustomer.get(cId)!.add(pId);
+    absentByCustomer.get(cId)!.add(pId);
   }
 
   // Filtra também na camada de serviço por segurança adicional
@@ -152,15 +161,20 @@ export async function loadCustomerProductsData(): Promise<CustomerProductsInitia
     ? rawCustomers
     : rawCustomers.filter((c) => c.funcionario_id === user.id);
 
-  const customers: CustomerWithProducts[] = permittedCustomers.map((c) => ({
-    ...c,
-    productIds: Array.from(productsByCustomer.get(c.id) ?? []),
-  }));
+  const customers: CustomerWithAbsentProducts[] = permittedCustomers.map(
+    (c) => ({
+      ...c,
+      absentProductIds: Array.from(absentByCustomer.get(c.id) ?? []),
+    })
+  );
 
   const employees: CompanyEmployee[] = [];
   if (isDono && employeesRes.data) {
     for (const emp of employeesRes.data as Array<Record<string, unknown>>) {
-      const empRoles = emp.roles as { name?: string } | { name?: string }[] | null;
+      const empRoles = emp.roles as
+        | { name?: string }
+        | { name?: string }[]
+        | null;
       const empRoleName = Array.isArray(empRoles)
         ? empRoles[0]?.name ?? ""
         : empRoles?.name ?? "";
@@ -189,19 +203,20 @@ export async function loadCustomerProductsData(): Promise<CustomerProductsInitia
 }
 
 /**
- * Marca ou desmarca um produto na residência do cliente.
- * As políticas RLS do PostgreSQL garantem no back-end que:
- * - O Dono pode alterar produtos de qualquer cliente da sua empresa.
- * - O Funcionário só pode alterar produtos de clientes designados a ele.
+ * Registra um ou mais produtos como ausentes na residência do cliente.
+ * - Políticas RLS do PostgreSQL validam company_id, produto da empresa e permissão Dono/Funcionário.
  * - A constraint UNIQUE(customer_id, product_id) impede duplicidades.
+ * - Registros históricos (legacy_present = true) são preservados sem sobrescrever a flag legacy_present.
+ * - Nenhuma movimentação de estoque é executada.
  */
-export async function setCustomerProductPresence(params: {
+export async function addAbsentCustomerProducts(params: {
   customerId: string;
-  productId: string;
+  productIds: string[];
   companyId: string;
-  present: boolean;
 }): Promise<void> {
-  const { customerId, productId, companyId, present } = params;
+  const { customerId, productIds, companyId } = params;
+  const uniqueProductIds = Array.from(new Set(productIds.filter(Boolean)));
+  if (uniqueProductIds.length === 0) return;
 
   const {
     data: { user },
@@ -212,40 +227,82 @@ export async function setCustomerProductPresence(params: {
     throw new Error("Sessão expirada. Faça login novamente.");
   }
 
-  if (present) {
-    const { error } = await supabase.from("customer_products").upsert(
-      {
-        customer_id: customerId,
-        product_id: productId,
-        company_id: companyId,
-        updated_by: user.id,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "customer_id,product_id" }
-    );
+  const now = new Date().toISOString();
+  const payload = uniqueProductIds.map((productId) => ({
+    customer_id: customerId,
+    product_id: productId,
+    company_id: companyId,
+    is_absent: true,
+    updated_by: user.id,
+    updated_at: now,
+  }));
 
-    if (error) {
-      throw new Error(
-        error.code === "42501"
-          ? "Sem permissão para alterar os produtos deste cliente."
-          : error.message
-      );
-    }
-  } else {
-    const { error } = await supabase
+  const { error } = await supabase
+    .from("customer_products")
+    .upsert(payload, { onConflict: "customer_id,product_id" });
+
+  if (error) {
+    throw new Error(
+      error.code === "42501"
+        ? "Sem permissão para registrar produtos ausentes neste cliente."
+        : error.message
+    );
+  }
+}
+
+/**
+ * Remove um produto da lista de produtos ausentes do cliente.
+ * - Para vínculos novos (legacy_present = false), remove o registro de ausência.
+ * - Para registros históricos (legacy_present = true), apenas desativa is_absent = false
+ *   sem excluir o dado histórico.
+ * - Não altera o cadastro geral do produto nem o estoque.
+ */
+export async function removeAbsentCustomerProduct(params: {
+  customerId: string;
+  productId: string;
+  companyId: string;
+}): Promise<void> {
+  const { customerId, productId, companyId } = params;
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    throw new Error("Sessão expirada. Faça login novamente.");
+  }
+
+  const now = new Date().toISOString();
+
+  const [deleteRes, clearLegacyRes] = await Promise.all([
+    supabase
       .from("customer_products")
       .delete()
       .eq("customer_id", customerId)
       .eq("product_id", productId)
-      .eq("company_id", companyId);
+      .eq("company_id", companyId)
+      .eq("legacy_present", false),
+    supabase
+      .from("customer_products")
+      .update({
+        is_absent: false,
+        updated_by: user.id,
+        updated_at: now,
+      })
+      .eq("customer_id", customerId)
+      .eq("product_id", productId)
+      .eq("company_id", companyId)
+      .eq("legacy_present", true),
+  ]);
 
-    if (error) {
-      throw new Error(
-        error.code === "42501"
-          ? "Sem permissão para alterar os produtos deste cliente."
-          : error.message
-      );
-    }
+  const error = deleteRes.error || clearLegacyRes.error;
+  if (error) {
+    throw new Error(
+      error.code === "42501"
+        ? "Sem permissão para remover produtos ausentes deste cliente."
+        : error.message
+    );
   }
 }
 
@@ -271,4 +328,3 @@ export async function assignCustomerToEmployee(
     );
   }
 }
-

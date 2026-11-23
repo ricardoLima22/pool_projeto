@@ -29,23 +29,37 @@ export const api = {
     return response.json();
   },
 
-  // Buscar produtos nos clientes (respeitando o perfil do usuário)
-  getProdutosNosClientes: async () => {
+  // Buscar produtos ausentes nos clientes (respeitando o perfil do usuário)
+  getProdutosAusentesClientes: async () => {
     const headers = await getAuthHeaders();
     const response = await fetch(`/api/produtos-clientes`, { headers });
     return response.json();
   },
 
-  // Marcar ou desmarcar produto na residência do cliente
-  toggleProdutoNoCliente: async (customerId, productId, present) => {
+  // Registrar um ou mais produtos como ausentes na residência do cliente
+  adicionarProdutosAusentesNoCliente: async (customerId, productIds) => {
     const headers = await getAuthHeaders();
+    const ids = Array.isArray(productIds) ? productIds : [productIds];
     const response = await fetch(`/api/produtos-clientes`, {
       method: "POST",
       headers,
       body: JSON.stringify({
         customer_id: customerId,
+        product_ids: ids,
+      }),
+    });
+    return response.json();
+  },
+
+  // Remover um produto da lista de ausentes do cliente
+  removerProdutoAusenteNoCliente: async (customerId, productId) => {
+    const headers = await getAuthHeaders();
+    const response = await fetch(`/api/produtos-clientes`, {
+      method: "DELETE",
+      headers,
+      body: JSON.stringify({
+        customer_id: customerId,
         product_id: productId,
-        present: Boolean(present),
       }),
     });
     return response.json();

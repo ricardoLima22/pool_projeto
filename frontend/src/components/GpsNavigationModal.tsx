@@ -66,18 +66,18 @@ export default function GpsNavigationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md p-6 rounded-2xl bg-white shadow-xl border border-slate-100">
-        <DialogHeader className="text-left space-y-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-teal-50 flex items-center justify-center text-[#008080]">
+      <DialogContent className="sm:max-w-md p-4 sm:p-6 rounded-2xl bg-white shadow-xl border border-slate-100">
+        <DialogHeader className="text-left space-y-2 pr-6">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-teal-50 flex items-center justify-center text-[#008080] shrink-0">
               <Navigation className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <DialogTitle className="text-base font-bold text-slate-800">
                 Iniciar Navegação GPS
               </DialogTitle>
               {clientName && (
-                <p className="text-xs text-slate-500 font-medium truncate max-w-[260px]">
+                <p className="text-xs text-slate-500 font-medium truncate">
                   {clientName}
                 </p>
               )}
@@ -108,9 +108,9 @@ export default function GpsNavigationModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
-            className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-sm transition-all group active:scale-[0.99]"
+            className="flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-sm transition-all group active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
                   <path
@@ -120,12 +120,12 @@ export default function GpsNavigationModal({
                   <circle cx="12" cy="9" r="2.5" fill="#FFFFFF" />
                 </svg>
               </div>
-              <div className="text-left">
-                <div className="flex items-center gap-1.5">
+              <div className="text-left min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
                     Google Maps
                   </span>
-                  <span className="text-[10px] font-semibold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-semibold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full whitespace-nowrap">
                     Mais usado
                   </span>
                 </div>
@@ -134,7 +134,7 @@ export default function GpsNavigationModal({
                 </p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" />
+            <ExternalLink className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-blue-600 transition-colors" />
           </a>
 
           {/* Waze */}
@@ -143,9 +143,9 @@ export default function GpsNavigationModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
-            className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-cyan-300 hover:shadow-sm transition-all group active:scale-[0.99]"
+            className="flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-cyan-300 hover:shadow-sm transition-all group active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center shrink-0">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
                   <path
@@ -163,7 +163,7 @@ export default function GpsNavigationModal({
                   />
                 </svg>
               </div>
-              <div className="text-left">
+              <div className="text-left min-w-0">
                 <span className="text-sm font-bold text-slate-800 group-hover:text-cyan-600 transition-colors">
                   Waze
                 </span>
@@ -172,7 +172,7 @@ export default function GpsNavigationModal({
                 </p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-cyan-600 transition-colors" />
+            <ExternalLink className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-cyan-600 transition-colors" />
           </a>
 
           {/* Apple Maps */}
@@ -181,9 +181,9 @@ export default function GpsNavigationModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
-            className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300 hover:shadow-sm transition-all group active:scale-[0.99]"
+            className="flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300 hover:shadow-sm transition-all group active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
                   <path
@@ -192,7 +192,7 @@ export default function GpsNavigationModal({
                   />
                 </svg>
               </div>
-              <div className="text-left">
+              <div className="text-left min-w-0">
                 <span className="text-sm font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
                   Apple Maps
                 </span>
@@ -201,12 +201,12 @@ export default function GpsNavigationModal({
                 </p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+            <ExternalLink className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-slate-700 transition-colors" />
           </a>
         </div>
 
         {/* Ações Secundárias */}
-        <div className="mt-4 pt-4 border-t border-slate-100 flex items-center gap-2">
+        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleCopy}

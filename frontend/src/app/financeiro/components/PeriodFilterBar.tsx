@@ -64,9 +64,9 @@ export function PeriodFilterBar({
   const showMonthNav = preset === "current_month" || preset === "prev_month";
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-4 shadow-sm mb-5 space-y-3">
+    <div className="bg-card border border-border rounded-2xl p-3.5 sm:p-4 shadow-sm mb-5 space-y-3">
       {/* Linha superior: Presets + Indicador de período ativo */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
         <div
           className="flex items-center gap-1.5 flex-wrap"
           role="group"
@@ -79,7 +79,7 @@ export function PeriodFilterBar({
                 key={item.id}
                 type="button"
                 onClick={() => onPresetChange(item.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
                   active
                     ? "bg-primary text-primary-foreground border-primary shadow-sm"
                     : "bg-muted/50 text-muted-foreground border-border hover:text-foreground hover:bg-muted"
@@ -92,9 +92,9 @@ export function PeriodFilterBar({
         </div>
 
         {/* Badge do período exibido */}
-        <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/60 border border-border rounded-full px-3 py-1.5 self-start sm:self-auto shrink-0">
+        <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/60 border border-border rounded-full px-3 py-1.5 self-start sm:self-auto shrink-0 max-w-full">
           <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
-          <span className="font-semibold text-card-foreground">
+          <span className="font-semibold text-card-foreground truncate">
             {range.label}
           </span>
           <span className="hidden md:inline text-muted-foreground">
@@ -105,12 +105,12 @@ export function PeriodFilterBar({
 
       {/* Navegação mensal detalhada (modo mês único) */}
       {showMonthNav && (
-        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/60">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap sm:flex-wrap pt-2 border-t border-border/60">
           <button
             type="button"
             onClick={() => onStepMonth(-1)}
             aria-label="Mês anterior"
-            className="p-1.5 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="p-2 sm:p-1.5 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -119,7 +119,7 @@ export function PeriodFilterBar({
             value={refMonth}
             onChange={(e) => onMonthYearChange(Number(e.target.value), refYear)}
             aria-label="Selecionar mês"
-            className="chip-select"
+            className="chip-select flex-1 min-w-0 sm:flex-none px-2.5 sm:px-3"
           >
             {MONTHS.map((m, i) => (
               <option key={m} value={i + 1}>
@@ -132,7 +132,7 @@ export function PeriodFilterBar({
             value={refYear}
             onChange={(e) => onMonthYearChange(refMonth, Number(e.target.value))}
             aria-label="Selecionar ano"
-            className="chip-select"
+            className="chip-select shrink-0 px-2.5 sm:px-3"
           >
             {years.map((y) => (
               <option key={y} value={y}>
@@ -145,7 +145,7 @@ export function PeriodFilterBar({
             type="button"
             onClick={() => onStepMonth(1)}
             aria-label="Próximo mês"
-            className="p-1.5 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="p-2 sm:p-1.5 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -158,25 +158,25 @@ export function PeriodFilterBar({
 
       {/* Inputs de período personalizado */}
       {preset === "custom" && (
-        <div className="flex items-center gap-3 flex-wrap pt-2 border-t border-border/60">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-semibold uppercase tracking-wide">De</span>
+        <div className="grid grid-cols-1 sm:flex sm:items-center gap-2.5 sm:gap-3 flex-wrap pt-2 border-t border-border/60">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+            <span className="font-semibold uppercase tracking-wide w-7 sm:w-auto shrink-0">De</span>
             <input
               type="date"
               value={customFrom}
               max={customTo || undefined}
               onChange={(e) => onCustomChange(e.target.value, customTo)}
-              className="chip-select"
+              className="chip-select flex-1 sm:flex-none min-w-0"
             />
           </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-semibold uppercase tracking-wide">Até</span>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+            <span className="font-semibold uppercase tracking-wide w-7 sm:w-auto shrink-0">Até</span>
             <input
               type="date"
               value={customTo}
               min={customFrom || undefined}
               onChange={(e) => onCustomChange(customFrom, e.target.value)}
-              className="chip-select"
+              className="chip-select flex-1 sm:flex-none min-w-0"
             />
           </label>
         </div>

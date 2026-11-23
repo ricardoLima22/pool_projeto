@@ -6,6 +6,7 @@ import { supabase } from '../../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import SplashScreen from '../../../components/SplashScreen';
 import { toast } from 'sonner';
+import PageHeader from '../../../components/PageHeader';
 
 export default function NovoChamado() {
     const router = useRouter();
@@ -189,17 +190,11 @@ export default function NovoChamado() {
     }
 
     return (
-        <main className="min-h-screen bg-[#fcfbf8] pb-24">
-            {/* Header */}
-            <div className="flex items-center gap-3 px-4 py-4 bg-white border-b border-slate-200 sticky top-0 z-10">
-                <button onClick={() => router.back()} className="text-slate-800 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                </button>
-                <h1 className="text-lg font-bold text-slate-800">Novo Chamado</h1>
-            </div>
+        <main className="min-h-screen bg-[#fcfbf8] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+            <PageHeader title="Novo Chamado" onBack={() => router.back()} />
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="px-4 pt-2 pb-6 space-y-1">
+            <form onSubmit={handleSubmit} className="max-w-4xl mx-auto px-4 pt-2 pb-6 space-y-1">
                 {/* Cliente */}
                 <div className="pt-4">
                     <label className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">
@@ -210,7 +205,7 @@ export default function NovoChamado() {
                         name="customer_id"
                         value={form.customer_id}
                         onChange={handleChange}
-                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
+                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
                         style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                     >
                         <option value="">Selecione um cliente...</option>
@@ -255,7 +250,7 @@ export default function NovoChamado() {
                         name="service_type_id"
                         value={form.service_type_id}
                         onChange={handleChange}
-                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
+                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
                         style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                     >
                         <option value="">Selecione o serviço...</option>
@@ -275,7 +270,7 @@ export default function NovoChamado() {
                         name="piscineiro_id"
                         value={form.piscineiro_id}
                         onChange={handleChange}
-                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
+                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
                         style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                     >
                         <option value="">Selecione o funcionário...</option>
@@ -311,7 +306,7 @@ export default function NovoChamado() {
                         name="status"
                         value={form.status}
                         onChange={handleChange}
-                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
+                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
                         style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                     >
                         <option value="Pendente">Pendente</option>

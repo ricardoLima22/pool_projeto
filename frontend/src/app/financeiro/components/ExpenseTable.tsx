@@ -144,13 +144,13 @@ export function ExpenseTable({
     <>
       <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden flex flex-col">
         {/* Barra de filtros da lista */}
-        <div className="flex items-center justify-between gap-2 flex-wrap p-4 border-b border-border">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center justify-between gap-2.5 flex-wrap p-3.5 sm:p-4 border-b border-border">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             <select
               value={filterCategory}
               onChange={(e) => onFilterCategory(e.target.value)}
               aria-label="Filtrar lista por categoria"
-              className="chip-select"
+              className="chip-select flex-1 sm:flex-none min-w-0 max-w-full"
             >
               <option value="">Todas as categorias</option>
               <option value="__sem_categoria__">Sem categoria</option>
@@ -167,7 +167,7 @@ export function ExpenseTable({
                 setFilterRecurrence(e.target.value as "" | "unico" | "mensal")
               }
               aria-label="Filtrar lista por recorrência"
-              className="chip-select"
+              className="chip-select flex-1 sm:flex-none min-w-0 max-w-full"
             >
               <option value="">Todas as recorrências</option>
               <option value="mensal">Somente Mensais</option>
@@ -209,11 +209,11 @@ export function ExpenseTable({
 
         {/* Tabela */}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[600px] text-sm">
             <thead>
               <tr className="text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
                 <th
-                  className="text-left font-semibold px-4 py-3 cursor-pointer hover:text-foreground transition-colors select-none whitespace-nowrap"
+                  className="text-left font-semibold px-3 sm:px-4 py-2.5 sm:py-3 cursor-pointer hover:text-foreground transition-colors select-none whitespace-nowrap"
                   onClick={() => handleSort("expense_date")}
                 >
                   Data{" "}
@@ -223,11 +223,11 @@ export function ExpenseTable({
                     sortAsc={sortAsc}
                   />
                 </th>
-                <th className="text-left font-semibold px-4 py-3">Descrição</th>
-                <th className="text-left font-semibold px-4 py-3">Categoria</th>
-                <th className="text-left font-semibold px-4 py-3">Recorrência</th>
+                <th className="text-left font-semibold px-3 sm:px-4 py-2.5 sm:py-3">Descrição</th>
+                <th className="text-left font-semibold px-3 sm:px-4 py-2.5 sm:py-3">Categoria</th>
+                <th className="text-left font-semibold px-3 sm:px-4 py-2.5 sm:py-3">Recorrência</th>
                 <th
-                  className="text-right font-semibold px-4 py-3 cursor-pointer hover:text-foreground transition-colors select-none whitespace-nowrap"
+                  className="text-right font-semibold px-3 sm:px-4 py-2.5 sm:py-3 cursor-pointer hover:text-foreground transition-colors select-none whitespace-nowrap"
                   onClick={() => handleSort("value")}
                 >
                   {isSingleMonth ? "Valor" : "Total no Período"}{" "}
@@ -237,7 +237,7 @@ export function ExpenseTable({
                     sortAsc={sortAsc}
                   />
                 </th>
-                <th className="text-right font-semibold px-4 py-3">Ações</th>
+                <th className="text-right font-semibold px-3 sm:px-4 py-2.5 sm:py-3">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -268,24 +268,24 @@ export function ExpenseTable({
                       className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
                     >
                       {/* Data */}
-                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-muted-foreground whitespace-nowrap">
                         {formatDateBR(exp.expense_date)}
                       </td>
 
                       {/* Descrição + nota */}
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-card-foreground">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 min-w-[140px] max-w-[220px]">
+                        <p className="font-semibold text-card-foreground break-words">
                           {exp.description}
                         </p>
                         {exp.notes && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground break-words">
                             {exp.notes}
                           </p>
                         )}
                       </td>
 
                       {/* Categoria badge */}
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">
                         {cat ? (
                           <span
                             className="text-xs font-medium px-2.5 py-1 rounded-full"
@@ -303,7 +303,7 @@ export function ExpenseTable({
                       </td>
 
                       {/* Recorrência badge */}
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border ${
                             exp.recurrence === "mensal"
@@ -323,7 +323,7 @@ export function ExpenseTable({
                       </td>
 
                       {/* Valor */}
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-right whitespace-nowrap">
                         <p className="font-bold text-card-foreground">
                           {formatBRL(exp.periodTotal)}
                         </p>
@@ -335,7 +335,7 @@ export function ExpenseTable({
                       </td>
 
                       {/* Ações */}
-                      <td className="px-4 py-3">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"

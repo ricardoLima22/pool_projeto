@@ -101,7 +101,7 @@ const LoginCard = () => {
       className="w-full max-w-[420px] mx-auto px-4"
     >
       {/* Top brand area */}
-      <div className="text-center mb-8">
+      <div className="text-center mb-6 sm:mb-8">
         <div className="flex items-center justify-center gap-2 mb-3">
           <Droplets className="w-7 h-7 text-primary" />
         </div>
@@ -112,7 +112,7 @@ const LoginCard = () => {
 
       {/* Card */}
       <div
-        className="bg-card rounded-[24px] p-8 sm:p-10 relative"
+        className="bg-card rounded-[24px] p-6 sm:p-10 relative"
         style={{
           boxShadow:
             "0 0 0 1px rgba(0,0,0,.05), 0 20px 25px -5px rgba(0,0,0,.1), 0 10px 10px -5px rgba(0,0,0,.04)",
@@ -173,7 +173,7 @@ const LoginCard = () => {
           </div>
 
           {/* Remember me + Forgot */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <div
                 onClick={() => setRememberMe(!rememberMe)}

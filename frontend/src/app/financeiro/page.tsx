@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
@@ -27,6 +27,7 @@ import { ExpenseTable } from "./components/ExpenseTable";
 import { ExpenseDashboard } from "./components/ExpenseDashboard";
 import { PeriodFilterBar } from "./components/PeriodFilterBar";
 import ConfirmDeleteDialog from "@/components/ConfirmDeleteDialog";
+import PageHeader from "@/components/PageHeader";
 import {
   Settings,
   BarChart3,
@@ -34,9 +35,9 @@ import {
   X,
   Plus,
   Trash2,
-  ArrowLeft,
   AlertCircle,
   RefreshCw,
+  ChevronUp,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -125,18 +126,18 @@ function CategoriesModal({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-sm flex items-center justify-center p-6"
+        className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
         onClick={onClose}
       >
         <div
-          className="bg-card border border-border rounded-2xl w-full max-w-md p-5 shadow-xl"
+          className="bg-card border border-border rounded-2xl w-full max-w-md max-h-[90dvh] flex flex-col p-4 sm:p-5 shadow-xl"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="categories-modal-title"
         >
           {/* Header */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 shrink-0">
             <h2
               id="categories-modal-title"
               className="font-bold text-card-foreground"
@@ -154,10 +155,10 @@ function CategoriesModal({
           </div>
 
           {/* Formulário nova categoria */}
-          <div className="mb-5">
+          <div className="mb-4 sm:mb-5 shrink-0">
             <div className="flex gap-2 mb-3">
               <span
-                className="h-10 w-10 rounded-full shrink-0 border-2 border-border self-center"
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full shrink-0 border-2 border-border self-center"
                 style={{ backgroundColor: selectedColor }}
                 aria-hidden
               />
@@ -168,14 +169,14 @@ function CategoriesModal({
                 maxLength={40}
                 placeholder="Nova categoria"
                 aria-label="Nome da nova categoria"
-                className="input-base"
+                className="input-base min-w-0 flex-1"
               />
               <button
                 type="button"
                 onClick={handleCreate}
                 disabled={loading || !name.trim()}
                 aria-label="Adicionar categoria"
-                className="bg-primary text-primary-foreground rounded-xl px-4 font-semibold shrink-0 disabled:opacity-50 transition-opacity hover:opacity-90"
+                className="bg-primary text-primary-foreground rounded-xl px-3.5 sm:px-4 font-semibold shrink-0 disabled:opacity-50 transition-opacity hover:opacity-90"
               >
                 {loading ? (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" />
@@ -186,7 +187,7 @@ function CategoriesModal({
             </div>
 
             {/* Paleta de cores */}
-            <div className="flex items-center gap-2 flex-wrap pl-12">
+            <div className="flex items-center gap-2 flex-wrap pl-0 sm:pl-12">
               {PALETTE.map((color) => (
                 <button
                   key={color}
@@ -215,7 +216,7 @@ function CategoriesModal({
           </div>
 
           {/* Lista de categorias */}
-          <div className="space-y-2 max-h-72 overflow-y-auto">
+          <div className="space-y-2 flex-1 min-h-0 max-h-72 overflow-y-auto">
             {categories.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-6">
                 Nenhuma categoria.
@@ -327,6 +328,7 @@ export default function FinanceiroPage() {
   const [filterCategory, setFilterCategory] = useState("");
 
   const [editing, setEditing] = useState<Expense | null>(null);
+  const [showMobileForm, setShowMobileForm] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [activeTab, setActiveTab] = useState<"lancamentos" | "dashboard">(
     "lancamentos"
@@ -334,6 +336,7 @@ export default function FinanceiroPage() {
   const [loadingData, setLoadingData] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const formSectionRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   const periodRange = useMemo(
@@ -465,6 +468,7 @@ export default function FinanceiroPage() {
   // ── Handlers CRUD (sempre sincronizam snapshot completo) ──────────────────
   const handleCreate = async (data: ExpenseCreate | ExpenseUpdate) => {
     await createExpense(data as ExpenseCreate);
+    setShowMobileForm(false);
     toast.success("Lançamento adicionado.");
     await loadFinancialData();
   };
@@ -473,6 +477,7 @@ export default function FinanceiroPage() {
     if (!editing) return;
     await updateExpense(editing.id, data as ExpenseUpdate, companyId);
     setEditing(null);
+    setShowMobileForm(false);
     toast.success("Lançamento atualizado.");
     await loadFinancialData();
   };
@@ -504,52 +509,28 @@ export default function FinanceiroPage() {
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <>
-      {/* ── Header fixo — padrão Clientes ──────────────────────────────── */}
-      <header
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 30,
-          WebkitTransform: "translateZ(0)",
-          transform: "translateZ(0)",
-          WebkitBackfaceVisibility: "hidden",
-          backfaceVisibility: "hidden",
-          WebkitOverflowScrolling: "auto",
-        }}
-        className="px-4 py-4 pt-6 flex items-center justify-between bg-white border-b border-slate-200"
-      >
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/home")}
-            className="text-slate-800 transition-colors"
-            aria-label="Voltar para a home"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-800">
-            Financeiro
-          </h1>
-        </div>
+      <div className="min-h-screen bg-[#fcfbf8]">
+        <PageHeader
+          title="Financeiro"
+          onBack={() => router.push("/home")}
+          backLabel="Voltar para a home"
+          maxWidthClass="max-w-6xl sm:px-6"
+          actions={
+            <button
+              type="button"
+              onClick={() => setShowCategories(true)}
+              disabled={!companyId}
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50 shrink-0"
+              style={{ background: "#3b82f6" }}
+              aria-label="Abrir gerenciador de categorias"
+            >
+              <Settings className="h-3.5 w-3.5" />
+              Categorias
+            </button>
+          }
+        />
 
-        <button
-          type="button"
-          onClick={() => setShowCategories(true)}
-          disabled={!companyId}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ background: "#3b82f6" }}
-          aria-label="Abrir gerenciador de categorias"
-        >
-          <Settings className="h-3.5 w-3.5" />
-          Categorias
-        </button>
-      </header>
-
-      {/* ── Conteúdo — empurrado pelo header fixo ─────────────────────── */}
-      <div className="min-h-screen bg-[#fcfbf8]" style={{ paddingTop: 72 }}>
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-12">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-[calc(3rem+env(safe-area-inset-bottom))]">
           {/* Barra Global de Período (visível em Lançamentos e Dashboard) */}
           <PeriodFilterBar
             preset={periodPreset}
@@ -604,7 +585,7 @@ export default function FinanceiroPage() {
           </div>
 
           {/* Tabs */}
-          <div className="mt-8 border-b border-border flex gap-6">
+          <div className="mt-6 sm:mt-8 border-b border-border flex gap-5 sm:gap-6 overflow-x-auto">
             <TabButton
               active={activeTab === "lancamentos"}
               onClick={() => setActiveTab("lancamentos")}
@@ -625,15 +606,46 @@ export default function FinanceiroPage() {
               className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 mt-6"
               style={{ animation: "slide-up 0.6s ease-out forwards" }}
             >
-              <div>
-                <ExpenseForm
-                  categories={categories}
-                  companyId={companyId}
-                  userId={userId}
-                  editing={editing}
-                  onSubmit={editing ? handleUpdate : handleCreate}
-                  onCancel={() => setEditing(null)}
-                />
+              <div ref={formSectionRef} className="scroll-mt-20">
+                {/* Controle recolhível exclusivo para mobile/tablet (< lg) */}
+                <div className="lg:hidden mb-3">
+                  {showMobileForm || editing ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMobileForm(false);
+                        if (editing) setEditing(null);
+                      }}
+                      className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 py-2.5 px-4 rounded-xl font-semibold text-xs shadow-xs transition-colors"
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                      {editing ? "Cancelar edição e ocultar" : "Ocultar formulário"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileForm(true)}
+                      className="w-full flex items-center justify-center gap-2 bg-[#2ECC71] hover:bg-[#27ae60] text-white py-3 px-4 rounded-xl font-bold text-sm tracking-wide shadow-sm active:scale-[0.99] transition-all"
+                    >
+                      <Plus className="h-4 w-4" />
+                      NOVO GASTO
+                    </button>
+                  )}
+                </div>
+
+                <div className={showMobileForm || editing ? "block" : "hidden lg:block"}>
+                  <ExpenseForm
+                    categories={categories}
+                    companyId={companyId}
+                    userId={userId}
+                    editing={editing}
+                    onSubmit={editing ? handleUpdate : handleCreate}
+                    onCancel={() => {
+                      setEditing(null);
+                      setShowMobileForm(false);
+                    }}
+                  />
+                </div>
               </div>
 
               <ExpenseTable
@@ -645,6 +657,15 @@ export default function FinanceiroPage() {
                 onEdit={(exp) => {
                   setEditing(exp);
                   setActiveTab("lancamentos");
+                  setShowMobileForm(true);
+                  if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                    requestAnimationFrame(() => {
+                      formSectionRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    });
+                  }
                 }}
                 onDelete={handleDelete}
                 filterCategory={filterCategory}

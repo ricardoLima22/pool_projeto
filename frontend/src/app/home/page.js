@@ -12,7 +12,7 @@ import { garantirAgendaMesEmpresa, getHojeStr, getLimitesDiaLocalISO } from '../
 const StatCard = ({ icon, value, label, onClick }) => (
     <div
         onClick={onClick}
-        className={`bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200 text-center flex flex-col justify-between items-center overflow-hidden ${onClick ? 'cursor-pointer hover:shadow-md hover:border-cyan-200 transition-all active:scale-95' : ''}`}
+        className={`bg-white rounded-xl p-2.5 sm:p-4 shadow-sm border border-slate-200 text-center flex flex-col justify-between items-center overflow-hidden min-w-0 ${onClick ? 'cursor-pointer hover:shadow-md hover:border-cyan-200 transition-all active:scale-95' : ''}`}
     >
         <div className="flex justify-center text-cyan-600 mb-1">{icon}</div>
         <p className="text-xs sm:text-sm md:text-xl font-bold text-slate-800 tracking-tight truncate w-full" title={String(value)}>
@@ -23,23 +23,23 @@ const StatCard = ({ icon, value, label, onClick }) => (
 );
 
 const QuickCard = ({ icon, title, subtitle, onClick }) => (
-    <button onClick={onClick} className="bg-white w-full rounded-xl p-4 shadow-sm border border-slate-200 text-left hover:shadow-md hover:border-cyan-200 transition-all group">
+    <button onClick={onClick} className="bg-white w-full rounded-xl p-3.5 sm:p-4 shadow-sm border border-slate-200 text-left hover:shadow-md hover:border-cyan-200 transition-all group min-w-0">
         <div className="mb-2 group-hover:scale-110 transition-transform inline-block">{icon}</div>
-        <p className="font-bold text-slate-800">{title}</p>
-        <p className="text-xs text-slate-500 mt-1 font-medium">{subtitle}</p>
+        <p className="font-bold text-sm sm:text-base text-slate-800 leading-snug">{title}</p>
+        <p className="text-[11px] sm:text-xs text-slate-500 mt-1 font-medium">{subtitle}</p>
     </button>
 );
 
 const VisitCard = ({ id, name, address, funcionarioName, time, status, onClick, onGpsClick }) => {
     const isCompleted = ["concluido", "concluído", "confirmada", "em_execucao"].includes(status?.toLowerCase());
     return (
-        <div onClick={onClick} className="w-full text-left bg-white rounded-xl p-4 shadow-sm border border-slate-100 flex items-center gap-4 hover:shadow-md hover:border-blue-200 transition-all cursor-pointer group">
-            <div className="bg-cyan-50 rounded-full p-3 border border-cyan-100 shrink-0">
+        <div onClick={onClick} className="w-full text-left bg-white rounded-xl p-3.5 sm:p-4 shadow-sm border border-slate-100 flex items-center gap-3 sm:gap-4 hover:shadow-md hover:border-blue-200 transition-all cursor-pointer group">
+            <div className="bg-cyan-50 rounded-full p-2.5 sm:p-3 border border-cyan-100 shrink-0">
                 <Waves className="h-5 w-5 text-cyan-600" />
             </div>
             <div className="flex-1 min-w-0">
-                <p className="font-bold text-slate-800 truncate">{name}</p>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
+                <p className="font-bold text-sm sm:text-base text-slate-800 truncate">{name}</p>
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-w-0">
                     <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
                     <span className="truncate">{address || 'Endereço não cadastrado'}</span>
                     {onGpsClick && address && address !== 'Sem endereço' && address !== 'Endereço não cadastrado' && address !== 'Endereço não informado' && (
@@ -58,7 +58,7 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, onClick, 
                     )}
                 </div>
                 {funcionarioName && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-w-0">
                         <User className="h-3 w-3 shrink-0 text-slate-400" />
                         <span className="truncate">{funcionarioName}</span>
                     </div>
@@ -71,7 +71,7 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, onClick, 
                         {time}
                     </div>
                 )}
-                <span className={`text-[11px] font-bold ${isCompleted ? "text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100" : "text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-100"}`}>
+                <span className={`text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${isCompleted ? "text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-emerald-100" : "text-amber-600 bg-amber-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-amber-100"}`}>
                     {isCompleted ? 'Concluído' : 'Pendente'}
                 </span>
             </div>
@@ -248,30 +248,30 @@ export default function Dashboard() {
     return (
         <div className="min-h-screen font-sans flex flex-col">
             {/* Header */}
-            <header className="gradient-hero px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 text-white shadow-md">
+            <header className="gradient-hero px-4 sm:px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 text-white shadow-md">
                 <div className="max-w-4xl mx-auto">
                     <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-2">
                             <Droplets className="h-6 w-6 text-cyan-200" />
                             <span className="font-bold tracking-tight text-lg">Pureza Azul</span>
                         </div>
-                        <button onClick={handleLogout} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100 transition-opacity">
+                        <button onClick={handleLogout} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100 transition-opacity py-1 px-1.5 -mr-1.5">
                             <LogOut className="h-4 w-4" />
                             Sair
                         </button>
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold animate-fade-in">{greeting}, {profile?.full_name?.split(' ')[0] || 'Usuário'}!</h1>
+                        <h1 className="text-xl sm:text-2xl font-bold animate-fade-in">{greeting}, {profile?.full_name?.split(' ')[0] || 'Usuário'}!</h1>
                         <p className="text-sm opacity-75 mt-1">O que vamos fazer hoje?</p>
                     </div>
                 </div>
             </header>
 
             {/* Main Content */}
-            <div className="flex-1 bg-slate-50 pb-24">
-                <main className="max-w-4xl mx-auto px-5 -mt-8 relative z-20">
+            <div className="flex-1 bg-slate-50 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+                <main className="max-w-4xl mx-auto px-4 sm:px-5 -mt-8 relative z-20">
                     {/* Weather Card */}
-                    <div className="mb-4 animate-slide-up bg-white/40 backdrop-blur-sm rounded-xl p-4 border border-cyan-100 shadow-sm">
+                    <div className="mb-4 animate-slide-up bg-white/40 backdrop-blur-sm rounded-xl p-3.5 sm:p-4 border border-cyan-100 shadow-sm">
                         {weatherLoading ? (
                             <div className="flex items-center gap-3 text-slate-600 justify-center py-2">
                                 <Thermometer className="h-5 w-5 animate-pulse text-cyan-600" />
@@ -279,14 +279,14 @@ export default function Dashboard() {
                             </div>
                         ) : weather ? (
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <span className="text-5xl drop-shadow-md">{weather.icon}</span>
-                                    <div>
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="text-3xl font-bold text-slate-800">{weather.temperature}°C</span>
-                                            <span className="text-xs text-slate-500 uppercase">{weather.city}</span>
+                                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                                    <span className="text-4xl sm:text-5xl drop-shadow-md shrink-0">{weather.icon}</span>
+                                    <div className="min-w-0">
+                                        <div className="flex items-baseline gap-2 flex-wrap">
+                                            <span className="text-2xl sm:text-3xl font-bold text-slate-800">{weather.temperature}°C</span>
+                                            <span className="text-xs text-slate-500 uppercase truncate">{weather.city}</span>
                                         </div>
-                                        <p className="text-xs text-slate-500 mt-0.5">{weather.description}</p>
+                                        <p className="text-xs text-slate-500 mt-0.5 truncate">{weather.description}</p>
                                     </div>
                                 </div>
                             </div>
@@ -294,7 +294,7 @@ export default function Dashboard() {
                     </div>
 
                     {/* Stats Row */}
-                    <div className="grid grid-cols-3 gap-3 mb-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
                         <StatCard icon={<Calendar className="h-6 w-6" />} value={stats.visitsToday !== null ? stats.visitsToday : '...'} label="Visitas hoje" />
                         <StatCard icon={<Users className="h-6 w-6" />} value={stats.activeCustomers !== null ? stats.activeCustomers : '...'} label="Clientes ativos" />
                         <StatCard 

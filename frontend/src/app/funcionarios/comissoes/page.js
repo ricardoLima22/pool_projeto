@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, AlertCircle } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (value) =>
@@ -38,24 +39,24 @@ function PoolTypeBadge({ type, clientes, totalValor, comissao }) {
     const isGrande = type === 'Grande';
     return (
         <div className={`rounded-xl p-3 ${isGrande ? 'bg-blue-50 border border-blue-100' : 'bg-cyan-50 border border-cyan-100'}`}>
-            <div className="flex items-center justify-between mb-1">
-                <div className="flex items-center gap-1.5">
-                    <span className={`text-xs font-bold uppercase tracking-wider ${isGrande ? 'text-blue-700' : 'text-cyan-700'}`}>
+            <div className="flex items-center justify-between gap-2 mb-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`text-xs font-bold uppercase tracking-wider truncate ${isGrande ? 'text-blue-700' : 'text-cyan-700'}`}>
                         {type} <span className="font-normal opacity-70">({isGrande ? '50%' : '40%'})</span>
                     </span>
                 </div>
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${isGrande ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'}`}>
+                <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${isGrande ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'}`}>
                     {clientes} cliente{clientes !== 1 ? 's' : ''}
                 </span>
             </div>
-            <div className="flex items-end justify-between mt-2">
-                <div>
+            <div className="flex items-end justify-between gap-2 mt-2">
+                <div className="min-w-0">
                     <p className="text-[11px] text-slate-500">Faturamento fixo</p>
-                    <p className={`font-bold text-sm ${isGrande ? 'text-blue-800' : 'text-cyan-800'}`}>{fmt(totalValor)}</p>
+                    <p className={`font-bold text-sm whitespace-nowrap ${isGrande ? 'text-blue-800' : 'text-cyan-800'}`}>{fmt(totalValor)}</p>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0">
                     <p className="text-[11px] text-slate-500">Comissão</p>
-                    <p className={`font-bold text-base ${isGrande ? 'text-blue-600' : 'text-cyan-600'}`}>{fmt(comissao)}</p>
+                    <p className={`font-bold text-base whitespace-nowrap ${isGrande ? 'text-blue-600' : 'text-cyan-600'}`}>{fmt(comissao)}</p>
                 </div>
             </div>
         </div>
@@ -94,23 +95,23 @@ function FuncionarioCard({ funcionario }) {
                 onClick={() => setExpanded((v) => !v)}
                 className="w-full p-4 text-left hover:bg-slate-50 transition-colors"
             >
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 rounded-full shrink-0 bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
                             {initials}
                         </div>
-                        <div>
-                            <p className="font-bold text-slate-800 text-sm">{name}</p>
-                            <p className="text-xs text-slate-500">{totalClientes} cliente{totalClientes !== 1 ? 's' : ''} atribuído{totalClientes !== 1 ? 's' : ''}</p>
+                        <div className="min-w-0">
+                            <p className="font-bold text-slate-800 text-sm truncate">{name}</p>
+                            <p className="text-xs text-slate-500 truncate">{totalClientes} cliente{totalClientes !== 1 ? 's' : ''} atribuído{totalClientes !== 1 ? 's' : ''}</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         <div className="text-right">
-                            <p className="text-[11px] text-slate-500 mb-0.5">{isDono ? 'Total a receber' : 'Comissão a receber'}</p>
-                             <p className="font-bold text-emerald-600 text-base">{fmt(comissaoTotal)}</p>
+                            <p className="text-[10px] sm:text-[11px] text-slate-500 mb-0.5 whitespace-nowrap">{isDono ? 'Total a receber' : 'Comissão a receber'}</p>
+                             <p className="font-bold text-emerald-600 text-sm sm:text-base whitespace-nowrap">{fmt(comissaoTotal)}</p>
                         </div>
                         <ChevronDown
-                            className={`h-5 w-5 text-[#008080] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                            className={`h-5 w-5 text-[#008080] shrink-0 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
                         />
                     </div>
                 </div>
@@ -147,15 +148,15 @@ function FuncionarioCard({ funcionario }) {
                     )}
 
                     {/* Total Row */}
-                    <div className="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl p-4 mt-3">
-                        <div className="flex items-center justify-between">
+                    <div className="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl p-3.5 sm:p-4 mt-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div>
                                 <p className="text-emerald-100 text-xs font-medium">Faturamento do mês</p>
-                                <p className="text-white font-bold">{fmt(faturamentoTotal)}</p>
+                                <p className="text-white font-bold whitespace-nowrap">{fmt(faturamentoTotal)}</p>
                             </div>
                             <div className="text-right">
                                 <p className="text-emerald-100 text-xs font-medium">{isDono ? 'Total a receber' : 'Comissão a pagar'}</p>
-                                <p className="text-white font-bold text-lg">{fmt(comissaoTotal)}</p>
+                                <p className="text-white font-bold text-base sm:text-lg whitespace-nowrap">{fmt(comissaoTotal)}</p>
                             </div>
                         </div>
                     </div>
@@ -281,25 +282,19 @@ export default function ComissoesFuncionarios() {
 
     return (
         <main className="min-h-screen bg-[#fcfbf8]">
-            {/* Header */}
-            <header className="px-4 py-4 pt-6 flex items-center justify-between bg-white border-b border-slate-200 sticky top-0 z-20">
-                <div className="flex items-center gap-3">
-                    <button
-                        id="btn-voltar-comissoes"
-                        onClick={() => router.back()}
-                        className="text-slate-800 transition-colors"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                    </button>
-                    <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-800">Comissões</h1>
-                </div>
-                <div className="text-right">
-                    <p className="text-[11px] text-slate-500">Total a pagar</p>
-                    <p className="font-bold text-emerald-600 text-base">{fmt(totalComissoes)}</p>
-                </div>
-            </header>
+            <PageHeader
+                title="Comissões"
+                onBack={() => router.back()}
+                backButtonId="btn-voltar-comissoes"
+                actions={
+                    <div className="text-right shrink-0">
+                        <p className="text-[11px] text-slate-500">Total a pagar</p>
+                        <p className="font-bold text-emerald-600 text-sm sm:text-base whitespace-nowrap">{fmt(totalComissoes)}</p>
+                    </div>
+                }
+            />
 
-            <div className="px-4 py-6 space-y-4">
+            <div className="max-w-4xl mx-auto px-4 py-6 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-4">
 
                 {/* Summary Cards */}
                 <div className="grid grid-cols-2 gap-3">

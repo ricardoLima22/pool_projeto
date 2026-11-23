@@ -87,6 +87,8 @@
   font-weight: 500;
   color: var(--color-foreground);
   outline: none;
+  max-width: 100%;
+  min-width: 0;
 }
 
 @utility page-title {
@@ -127,6 +129,10 @@
 
 * {
   border-color: var(--color-border);
+}
+
+html, body {
+  overflow-x: clip;
 }
 
 body {

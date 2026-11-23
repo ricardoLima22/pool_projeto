@@ -14,7 +14,7 @@ import { garantirAgendaMesEmpresa, getHojeStr, getLimitesDiaLocalISO } from '../
 const StatCard = ({ icon, value, label, onClick }) => (
     <div
         onClick={onClick}
-        className={`bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-slate-200 text-center flex flex-col justify-between items-center overflow-hidden ${onClick ? 'cursor-pointer hover:shadow-md hover:border-cyan-200 transition-all active:scale-95' : ''}`}
+        className={`bg-white rounded-xl p-2.5 sm:p-4 shadow-sm border border-slate-200 text-center flex flex-col justify-between items-center overflow-hidden min-w-0 ${onClick ? 'cursor-pointer hover:shadow-md hover:border-cyan-200 transition-all active:scale-95' : ''}`}
     >
         <div className="flex justify-center text-cyan-600 mb-1">{icon}</div>
         <p className="text-xs sm:text-sm md:text-xl font-bold text-slate-800 tracking-tight truncate w-full" title={String(value)}>
@@ -199,28 +199,28 @@ export default function EmployeeDashboard() {
     return (
         <div className="min-h-screen font-sans flex flex-col">
             {/* Header */}
-            <header className="gradient-hero px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 text-white shadow-md">
+            <header className="gradient-hero px-4 sm:px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 text-white shadow-md">
                 <div className="max-w-4xl mx-auto">
                     <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-2">
                             <Droplets className="h-6 w-6 text-cyan-200" />
                             <span className="font-bold tracking-tight text-lg">Pureza Azul</span>
                         </div>
-                        <button onClick={handleLogout} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100 transition-opacity">
+                        <button onClick={handleLogout} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100 transition-opacity py-1 px-1.5 -mr-1.5">
                             <LogOut className="h-4 w-4" />
                             Sair
                         </button>
                     </div>
-                    <h1 className="text-2xl font-bold animate-fade-in">{greeting}, {profile?.full_name?.split(' ')[0] || 'Usuário'}!</h1>
+                    <h1 className="text-xl sm:text-2xl font-bold animate-fade-in">{greeting}, {profile?.full_name?.split(' ')[0] || 'Usuário'}!</h1>
                     <p className="text-sm opacity-75 mt-1">Veja seus clientes e chamados do dia</p>
                 </div>
             </header>
 
             {/* Main Content */}
-            <div className="flex-1 bg-slate-50 pb-24">
-                <main className="max-w-4xl mx-auto px-5 -mt-8 relative z-20">
+            <div className="flex-1 bg-slate-50 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+                <main className="max-w-4xl mx-auto px-4 sm:px-5 -mt-8 relative z-20">
                 {/* Weather Card */}
-                <div className="mb-4 animate-slide-up bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-cyan-100 shadow-sm">
+                <div className="mb-4 animate-slide-up bg-white/60 backdrop-blur-sm rounded-xl p-3.5 sm:p-4 border border-cyan-100 shadow-sm">
                     {weatherLoading ? (
                         <div className="flex items-center gap-3 text-slate-600 justify-center py-2">
                             <Thermometer className="h-5 w-5 animate-pulse text-cyan-600" />
@@ -228,14 +228,14 @@ export default function EmployeeDashboard() {
                         </div>
                     ) : weather ? (
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                                <span className="text-5xl drop-shadow-md">{weather.icon}</span>
-                                <div>
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-3xl font-bold text-slate-800">{weather.temperature}°C</span>
-                                        <span className="text-xs text-slate-500 uppercase">{weather.city}</span>
+                            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                                <span className="text-4xl sm:text-5xl drop-shadow-md shrink-0">{weather.icon}</span>
+                                <div className="min-w-0">
+                                    <div className="flex items-baseline gap-2 flex-wrap">
+                                        <span className="text-2xl sm:text-3xl font-bold text-slate-800">{weather.temperature}°C</span>
+                                        <span className="text-xs text-slate-500 uppercase truncate">{weather.city}</span>
                                     </div>
-                                    <p className="text-xs text-slate-500 mt-0.5">{weather.description}</p>
+                                    <p className="text-xs text-slate-500 mt-0.5 truncate">{weather.description}</p>
                                 </div>
                             </div>
                         </div>
@@ -243,7 +243,7 @@ export default function EmployeeDashboard() {
                 </div>
 
                 {/* Stats Row */}
-                <div className="grid grid-cols-3 gap-3 mb-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
                     <StatCard icon={<Calendar className="h-6 w-6" />} value={dataLoading ? '...' : stats.pendingTickets} label="Pendentes hoje" />
                     <StatCard icon={<Users className="h-6 w-6" />} value={dataLoading ? '...' : stats.activeCustomers} label="Meus clientes" />
                     <StatCard icon={<TrendingUp className="h-6 w-6 text-emerald-500" />} value={dataLoading ? '...' : (stats.myCommissions || 'R$ 0,00')} label="Comissão" />
@@ -253,12 +253,12 @@ export default function EmployeeDashboard() {
                 <div className="animate-slide-up mb-8" style={{ animationDelay: "0.15s" }}>
                     <button onClick={() => router.push('/visita/nova')} className="w-full gradient-success text-white rounded-xl p-5 text-left shadow-md hover:shadow-xl transition-shadow group relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 group-active:scale-110 transition-transform"></div>
-                        <div className="flex items-center justify-between relative z-10">
-                            <div>
+                        <div className="flex items-center justify-between gap-3 relative z-10">
+                            <div className="min-w-0">
                                 <p className="text-lg font-bold tracking-tight mb-0.5">Registrar Visita</p>
                                 <p className="text-emerald-50 text-sm opacity-90">Fotos, medições e cobrança</p>
                             </div>
-                            <div className="bg-emerald-700/30 rounded-full p-3 group-hover:scale-110 transition-transform">
+                            <div className="bg-emerald-700/30 rounded-full p-3 shrink-0 group-hover:scale-110 transition-transform">
                                 <Camera className="h-6 w-6 text-white" />
                             </div>
                         </div>
@@ -269,18 +269,18 @@ export default function EmployeeDashboard() {
                 <div className="animate-slide-up mb-8" style={{ animationDelay: "0.18s" }}>
                     <button
                         onClick={() => router.push('/produtos-clientes')}
-                        className="w-full bg-white rounded-xl p-4 shadow-sm border border-slate-200 text-left hover:shadow-md hover:border-cyan-200 transition-all flex items-center justify-between group"
+                        className="w-full bg-white rounded-xl p-3.5 sm:p-4 shadow-sm border border-slate-200 text-left hover:shadow-md hover:border-cyan-200 transition-all flex items-center justify-between gap-3 group"
                     >
-                        <div className="flex items-center gap-3">
-                            <div className="bg-teal-50 rounded-full p-3 border border-teal-100 text-[#008080] group-hover:scale-105 transition-transform">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="bg-teal-50 rounded-full p-2.5 sm:p-3 border border-teal-100 text-[#008080] shrink-0 group-hover:scale-105 transition-transform">
                                 <Package className="h-5 w-5" />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <p className="font-bold text-slate-800 text-sm">Produtos Ausentes</p>
                                 <p className="text-xs text-slate-500 mt-0.5">Gerencie os produtos faltantes nos seus clientes</p>
                             </div>
                         </div>
-                        <span className="text-xs font-bold text-[#008080] bg-teal-50 px-3 py-1.5 rounded-full border border-teal-200/70">
+                        <span className="text-xs font-bold text-[#008080] bg-teal-50 px-2.5 sm:px-3 py-1.5 rounded-full border border-teal-200/70 shrink-0 whitespace-nowrap">
                             Acessar
                         </span>
                     </button>

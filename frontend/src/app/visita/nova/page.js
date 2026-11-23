@@ -5,7 +5,8 @@ import { useState, useEffect, Suspense } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { useSearchParams, useRouter } from 'next/navigation';
 import SplashScreen from '../../../components/SplashScreen';
-import { ArrowLeft, Camera, Sparkles, Minus, Plus, Send, AlertTriangle } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader';
+import { Camera, Sparkles, Minus, Plus, Send, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../../components/ui/dialog';
 import { getHojeStr } from '../../../lib/scheduleGenerator';
@@ -439,15 +440,10 @@ function NovaVisita() {
     // Tela de Seleção de Cliente
     if (!cliente) {
         return (
-            <main className="min-h-screen bg-[#fcfbf8] pb-40">
-                <header className="px-4 pt-6 pb-4 bg-white border-b border-slate-200 sticky top-0 z-10 flex items-center gap-3">
-                    <button onClick={() => router.back()} className="text-slate-800 transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                    </button>
-                    <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-800">Nova Visita</h1>
-                </header>
+            <main className="min-h-screen bg-[#fcfbf8] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+                <PageHeader title="Nova Visita" onBack={() => router.back()} />
 
-                <div className="px-4 py-6 space-y-4">
+                <div className="max-w-4xl mx-auto px-4 py-6 space-y-4">
                     {/* Search - idêntico ao /clientes */}
                     <div className="relative">
                         <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -466,19 +462,19 @@ function NovaVisita() {
                             <button
                                 key={c.id}
                                 onClick={() => setCliente(c)}
-                                className="w-full bg-white rounded-xl border border-slate-100 p-4 flex items-center justify-between hover:border-[#008080]/30 transition-colors text-left shadow-sm active:scale-[0.99]"
+                                className="w-full bg-white rounded-xl border border-slate-100 p-4 flex items-center justify-between gap-2 hover:border-[#008080]/30 transition-colors text-left shadow-sm active:scale-[0.99]"
                             >
-                                <div className="space-y-1">
-                                    <p className="font-bold text-slate-800 text-sm">{c.name}</p>
-                                    <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                                        <svg className="h-3 w-3 text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                        {c.address || 'Endereço não informado'}
+                                <div className="space-y-1 min-w-0 flex-1 pr-2">
+                                    <p className="font-bold text-slate-800 text-sm truncate">{c.name}</p>
+                                    <p className="text-xs text-slate-500 flex items-center gap-1 mt-1 min-w-0">
+                                        <svg className="h-3 w-3 text-red-500 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        <span className="truncate">{c.address || 'Endereço não informado'}</span>
                                     </p>
                                     <span className="inline-block mt-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded uppercase">
                                         {c.pool_volume_m3 || 0} M³
                                     </span>
                                 </div>
-                                <svg className="h-5 w-5 text-[#008080]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                <svg className="h-5 w-5 text-[#008080] shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                             </button>
                         ))}
 
@@ -495,25 +491,17 @@ function NovaVisita() {
 
 
     return (
-        <div className="min-h-screen bg-[#fcfbf8] pb-6">
-            {/* Header */}
-            <div className="fixed top-0 left-0 right-0 px-4 py-4 flex items-center gap-3 bg-white border-b border-slate-200 z-50">
-                <button 
-                    onClick={() => {
-                        if (!clienteId) setCliente(null);
-                        else router.back();
-                    }} 
-                    className="text-slate-800 transition-colors p-1 -ml-1"
-                >
-                    <ArrowLeft className="h-5 w-5" />
-                </button>
-                <div className="text-slate-800 overflow-hidden">
-                    <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-800 leading-tight truncate">{cliente?.name}</h1>
-                    <p className="text-sm text-slate-500 truncate">{cliente?.pool_volume_m3 || 0}m³ • {cliente?.address || 'Sem endereço'}</p>
-                </div>
-            </div>
+        <div className="min-h-screen bg-[#fcfbf8] pb-[calc(2rem+env(safe-area-inset-bottom))]">
+            <PageHeader
+                title={cliente?.name || 'Nova Visita'}
+                subtitle={`${cliente?.pool_volume_m3 || 0}m³ • ${cliente?.address || 'Sem endereço'}`}
+                onBack={() => {
+                    if (!clienteId) setCliente(null);
+                    else router.back();
+                }}
+            />
 
-            <div className="px-4 space-y-6 pt-24">
+            <div className="max-w-4xl mx-auto px-4 space-y-6 pt-6">
                 {/* Produtos Utilizados */}
                 <div>
                     <h2 className="text-xs font-bold tracking-widest text-[#008080] mb-3">
@@ -526,12 +514,12 @@ function NovaVisita() {
                     ) : (
                         <div className="space-y-3">
                             {produtos.map(p => (
-                                <div key={p.id} className="flex items-center justify-between bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-                                    <div>
-                                        <p className="font-semibold text-sm text-slate-800">{p.name}</p>
+                                <div key={p.id} className="flex items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-semibold text-sm text-slate-800 break-words">{p.name}</p>
                                         <p className="text-xs text-[#008080] font-medium mt-0.5">Disponível: {p.stock_quantity} {p.unit}</p>
                                     </div>
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                                         <button 
                                             onClick={() => alterarQtd(p.id, -1, p.stock_quantity)} 
                                             className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 transition-colors active:scale-95"
@@ -692,14 +680,14 @@ function NovaVisita() {
             </div>
 
             <Dialog open={showChecklist} onOpenChange={setShowChecklist}>
-                <DialogContent className="max-w-md rounded-2xl p-0 overflow-hidden gap-0 border-0 shadow-2xl w-[90vw]">
-                    <div className="bg-[#008080] px-6 pt-6 pb-5 text-white">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="bg-white/20 rounded-full p-2">
+                <DialogContent className="max-w-md rounded-2xl p-0 overflow-x-hidden overflow-y-auto gap-0 border-0 shadow-2xl w-[calc(100vw-2rem)] max-h-[90dvh]">
+                    <div className="bg-[#008080] px-5 sm:px-6 pt-6 pb-5 text-white">
+                        <div className="flex items-center gap-3 mb-2 pr-6">
+                            <div className="bg-white/20 rounded-full p-2 shrink-0">
                                 <AlertTriangle className="h-5 w-5" />
                             </div>
                             <DialogHeader className="text-left space-y-0">
-                                <DialogTitle className="text-white text-lg font-bold">
+                                <DialogTitle className="text-white text-base sm:text-lg font-bold">
                                     Antes de sair, confirme:
                                 </DialogTitle>
                             </DialogHeader>
@@ -709,16 +697,16 @@ function NovaVisita() {
                         </DialogDescription>
                     </div>
 
-                    <div className="px-6 py-5 bg-slate-50 border-t border-slate-200">
+                    <div className="px-5 sm:px-6 py-5 bg-slate-50 border-t border-slate-200">
                         <p className="text-xs text-slate-500 leading-relaxed text-center mb-4">
                             Confirme que todos os itens acima foram verificados antes de finalizar a visita.
                         </p>
                         <button
                             onClick={finalizarVisita}
-                            className="w-full flex items-center justify-center bg-[#2ECC71] hover:bg-[#27ae60] text-white h-12 rounded-xl font-bold tracking-wide active:scale-[0.98] transition-all shadow-md"
+                            className="w-full flex items-center justify-center bg-[#2ECC71] hover:bg-[#27ae60] text-white h-12 px-4 rounded-xl font-bold text-xs sm:text-sm tracking-wide active:scale-[0.98] transition-all shadow-md"
                         >
                             SIM, TUDO CERTO! FINALIZAR
-                            <Send className="h-4 w-4 ml-2" />
+                            <Send className="h-4 w-4 ml-2 shrink-0" />
                         </button>
                     </div>
                 </DialogContent>

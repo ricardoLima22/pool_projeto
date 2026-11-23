@@ -38,7 +38,7 @@ export default function LandingPage() {
   ];
 
   return (
-    <div style={{ fontFamily: "'Inter', sans-serif", backgroundColor: '#f8fafc', color: '#0f172a' }}>
+    <div style={{ fontFamily: "'Inter', sans-serif", backgroundColor: '#f8fafc', color: '#0f172a', overflowX: 'clip' }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,23 +66,32 @@ export default function LandingPage() {
         .price-card-popular .price-feature { color: rgba(255,255,255,0.8); }
         .checkmark { color: #00b894; font-size: 16px; }
         .checkmark-white { color: #6ee7b7; font-size: 16px; }
+        .landing-nav-desktop { display: flex; gap: 32px; align-items: center; }
+        .landing-nav-mobile-actions { display: none; align-items: center; gap: 10px; }
+        @media (max-width: 720px) {
+          .landing-nav { padding: 0 16px !important; }
+          .landing-nav-desktop { display: none !important; }
+          .landing-nav-mobile-actions { display: flex !important; }
+          .landing-section { padding: 64px 16px !important; }
+          .landing-hero { padding: 88px 16px 48px !important; }
+        }
       `}</style>
 
       {/* NAVBAR */}
-      <nav style={{
+      <nav className="landing-nav" style={{
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
         padding: '0 24px',
         height: 64,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         transition: 'all 0.3s ease',
-        background: scrolled ? 'rgba(10, 31, 58, 0.95)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(12px)' : 'none',
-        borderBottom: scrolled ? '1px solid rgba(255,255,255,0.08)' : 'none',
+        background: scrolled || menuOpen ? 'rgba(10, 31, 58, 0.95)' : 'transparent',
+        backdropFilter: scrolled || menuOpen ? 'blur(12px)' : 'none',
+        borderBottom: scrolled || menuOpen ? '1px solid rgba(255,255,255,0.08)' : 'none',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <img src="/logo.png" alt="Pureza Azul Logo" style={{ height: 36, width: 'auto', objectFit: 'contain' }} />
         </div>
-        <div style={{ display: 'flex', gap: 32, alignItems: 'center' }}>
+        <div className="landing-nav-desktop">
           <a className="nav-link" onClick={() => document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' })}>Como funciona</a>
           <a className="nav-link" onClick={() => document.getElementById('funcionalidades')?.scrollIntoView({ behavior: 'smooth' })}>Funcionalidades</a>
           <a className="nav-link" onClick={() => document.getElementById('precos')?.scrollIntoView({ behavior: 'smooth' })}>Preços</a>
@@ -90,10 +99,39 @@ export default function LandingPage() {
             padding: '8px 20px', borderRadius: 10, fontSize: 14, fontWeight: 700,
           }}>Entrar →</button>
         </div>
+        <div className="landing-nav-mobile-actions">
+          <button className="btn-primary" onClick={() => router.push('/login')} style={{
+            padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap',
+          }}>Entrar →</button>
+          <button
+            type="button"
+            aria-label="Abrir menu de navegação"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            style={{
+              background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.2)',
+              borderRadius: 10, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 18
+            }}
+          >
+            {menuOpen ? '✕' : '☰'}
+          </button>
+        </div>
       </nav>
 
+      {menuOpen && (
+        <div style={{
+          position: 'fixed', top: 64, left: 0, right: 0, zIndex: 99,
+          background: 'rgba(10, 31, 58, 0.98)', backdropFilter: 'blur(12px)',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+          padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14,
+        }}>
+          <a className="nav-link" onClick={() => { setMenuOpen(false); document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' }); }}>Como funciona</a>
+          <a className="nav-link" onClick={() => { setMenuOpen(false); document.getElementById('funcionalidades')?.scrollIntoView({ behavior: 'smooth' }); }}>Funcionalidades</a>
+          <a className="nav-link" onClick={() => { setMenuOpen(false); document.getElementById('precos')?.scrollIntoView({ behavior: 'smooth' }); }}>Preços</a>
+        </div>
+      )}
+
       {/* HERO */}
-      <section className="hero-gradient" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '100px 24px 60px', textAlign: 'center' }}>
+      <section className="hero-gradient landing-hero" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '100px 24px 60px', textAlign: 'center' }}>
         <div style={{ maxWidth: 800, margin: '0 auto' }}>
           <div className="section-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 16px', borderRadius: 100, marginBottom: 28 }}>
             <span className="pulse-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: '#00b894', display: 'inline-block' }}></span>
@@ -177,7 +215,7 @@ export default function LandingPage() {
       </div>
 
       {/* COMO FUNCIONA */}
-      <section id="como-funciona" style={{ padding: '100px 24px', background: 'white' }}>
+      <section id="como-funciona" className="landing-section" style={{ padding: '100px 24px', background: 'white' }}>
         <div style={{ maxWidth: 900, margin: '0 auto', textAlign: 'center' }}>
           <div className="section-badge" style={{ display: 'inline-flex', padding: '6px 16px', borderRadius: 100, marginBottom: 16 }}>
             <span style={{ color: '#00b894', fontSize: 13, fontWeight: 600 }}>Simples assim</span>
@@ -187,7 +225,7 @@ export default function LandingPage() {
           </h2>
           <p style={{ color: '#64748b', fontSize: 17, marginBottom: 64 }}>Todo o trabalho chato fica com o app. Você foca no que realmente importa: a piscina.</p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 24 }}>
             {steps.map((step, i) => (
               <div key={i} className="card-hover" onClick={() => setActiveStep(i)} style={{
                 padding: 32, borderRadius: 20, cursor: 'pointer',
@@ -214,7 +252,7 @@ export default function LandingPage() {
       </section>
 
       {/* FEATURES */}
-      <section id="funcionalidades" style={{ padding: '100px 24px', background: '#f8fafc' }}>
+      <section id="funcionalidades" className="landing-section" style={{ padding: '100px 24px', background: '#f8fafc' }}>
         <div style={{ maxWidth: 1000, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 64 }}>
             <div className="section-badge" style={{ display: 'inline-flex', padding: '6px 16px', borderRadius: 100, marginBottom: 16 }}>
@@ -226,7 +264,7 @@ export default function LandingPage() {
             <p style={{ color: '#64748b', fontSize: 17 }}>Feito especificamente para piscineiros. Não para qualquer prestador de serviço.</p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 24 }}>
             {features.map((f, i) => (
               <div key={i} className="card-hover" style={{
                 background: 'white', borderRadius: 20, padding: 28,
@@ -242,8 +280,8 @@ export default function LandingPage() {
       </section>
 
       {/* DIFERENCIAL — WhatsApp */}
-      <section style={{ padding: '100px 24px', background: 'linear-gradient(135deg, #0a1f3a 0%, #0a6b7a 100%)' }}>
-        <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 60, alignItems: 'center' }}>
+      <section className="landing-section" style={{ padding: '100px 24px', background: 'linear-gradient(135deg, #0a1f3a 0%, #0a6b7a 100%)' }}>
+        <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 48, alignItems: 'center' }}>
           <div>
             <div className="section-badge" style={{ display: 'inline-flex', padding: '6px 16px', borderRadius: 100, marginBottom: 20 }}>
               <span style={{ color: '#00b894', fontSize: 13, fontWeight: 600 }}>Nosso maior diferencial</span>
@@ -297,7 +335,7 @@ export default function LandingPage() {
       </section>
 
       {/* TESTIMONIALS */}
-      <section style={{ padding: '100px 24px', background: 'white' }}>
+      <section className="landing-section" style={{ padding: '100px 24px', background: 'white' }}>
         <div style={{ maxWidth: 1000, margin: '0 auto', textAlign: 'center' }}>
           <div className="section-badge" style={{ display: 'inline-flex', padding: '6px 16px', borderRadius: 100, marginBottom: 16 }}>
             <span style={{ color: '#00b894', fontSize: 13, fontWeight: 600 }}>Quem já usa</span>
@@ -305,7 +343,7 @@ export default function LandingPage() {
           <h2 style={{ fontSize: 'clamp(28px, 4vw, 44px)', fontWeight: 800, letterSpacing: '-1.5px', marginBottom: 56 }}>
             Piscineiros que economizam horas por semana
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 24 }}>
             {testimonials.map((t, i) => (
               <div key={i} className="card-hover" style={{
                 background: '#f8fafc', borderRadius: 20, padding: 28, textAlign: 'left',
@@ -324,7 +362,7 @@ export default function LandingPage() {
       </section>
 
       {/* PRICING */}
-      <section id="precos" style={{ padding: '100px 24px', background: '#f8fafc' }}>
+      <section id="precos" className="landing-section" style={{ padding: '100px 24px', background: '#f8fafc' }}>
         <div style={{ maxWidth: 800, margin: '0 auto', textAlign: 'center' }}>
           <div className="section-badge" style={{ display: 'inline-flex', padding: '6px 16px', borderRadius: 100, marginBottom: 16 }}>
             <span style={{ color: '#00b894', fontSize: 13, fontWeight: 600 }}>Planos e valores</span>
@@ -334,7 +372,7 @@ export default function LandingPage() {
           </h2>
           <p style={{ color: '#64748b', fontSize: 17, marginBottom: 56 }}>Cancele quando quiser. Sem fidelidade.</p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 24 }}>
             {/* Free */}
             <div style={{ background: 'white', borderRadius: 24, padding: 32, border: '2px solid #e2e8f0', textAlign: 'left' }}>
               <p style={{ fontSize: 13, fontWeight: 700, color: '#64748b', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Gratuito</p>
@@ -411,7 +449,7 @@ export default function LandingPage() {
       </section>
 
       {/* FINAL CTA */}
-      <section style={{ padding: '100px 24px', background: 'linear-gradient(135deg, #0a1f3a, #0a6b7a)', textAlign: 'center' }}>
+      <section className="landing-section" style={{ padding: '100px 24px', background: 'linear-gradient(135deg, #0a1f3a, #0a6b7a)', textAlign: 'center' }}>
         <div style={{ maxWidth: 600, margin: '0 auto' }}>
           <div style={{ marginBottom: 24 }}>
             <img src="/logo.png" alt="Pureza Azul" style={{ height: 72, width: 'auto', objectFit: 'contain' }} />
@@ -423,7 +461,7 @@ export default function LandingPage() {
             Comece agora. Configure em 5 minutos. Seus clientes vão perguntar o que você fez diferente.
           </p>
           <button className="btn-primary" onClick={() => router.push('/login')} style={{
-            padding: '18px 48px', borderRadius: 16, fontSize: 18, fontWeight: 800, letterSpacing: '-0.3px'
+            padding: '16px 32px', maxWidth: '100%', borderRadius: 16, fontSize: 17, fontWeight: 800, letterSpacing: '-0.3px'
           }}>
             Criar conta gratuita →
           </button>

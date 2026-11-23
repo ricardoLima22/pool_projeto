@@ -6,6 +6,7 @@ import { supabase } from '../../../lib/supabase'; // Caminho relativo corrigido
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { DIAS_SEMANA, gerarAgendaCliente } from '../../../lib/scheduleGenerator';
+import PageHeader from '../../../components/PageHeader';
 
 export default function NovoCliente() {
     const [nome, setNome] = useState('');
@@ -140,15 +141,10 @@ export default function NovoCliente() {
     };
 
     return (
-        <main className="min-h-screen bg-[#fcfbf8] pb-24">
-            <div className="flex items-center gap-3 px-4 py-4 bg-white border-b border-slate-200 sticky top-0 z-10">
-                <button onClick={() => router.back()} className="text-slate-800 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                </button>
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-800">Novo Cliente</h1>
-            </div>
+        <main className="min-h-screen bg-[#fcfbf8] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+            <PageHeader title="Novo Cliente" onBack={() => router.back()} />
 
-            <form onSubmit={handleSalvar} className="px-4 pt-2 pb-6 space-y-1">
+            <form onSubmit={handleSalvar} className="max-w-4xl mx-auto px-4 pt-2 pb-6 space-y-1">
                 <div className="pt-4">
                     <label className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Nome do Cliente</label>
                     <input
@@ -233,7 +229,7 @@ export default function NovoCliente() {
                         required
                         value={tamanhoPiscina}
                         onChange={(e) => setTamanhoPiscina(e.target.value)}
-                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
+                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
                         style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                     >
                         <option value="" disabled>Selecione o tamanho...</option>
@@ -248,7 +244,7 @@ export default function NovoCliente() {
                     <select
                         value={funcionarioId}
                         onChange={(e) => setFuncionarioId(e.target.value)}
-                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
+                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
                         style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                     >
                         <option value="">Selecione um funcionário...</option>
@@ -261,7 +257,7 @@ export default function NovoCliente() {
                 {/* Múltiplos Dias da Limpeza */}
                 <div className="pt-4">
                     <label className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-2">Dias da Limpeza (Recorrentes)</label>
-                    <div className="grid grid-cols-7 gap-1.5">
+                    <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
                         {DIAS_SEMANA.map((dia) => {
                             const isSelected = diasSemana.includes(dia.id);
                             return (
@@ -269,7 +265,7 @@ export default function NovoCliente() {
                                     key={dia.id}
                                     type="button"
                                     onClick={() => toggleDiaSemana(dia.id)}
-                                    className={`py-2 rounded-lg text-xs font-semibold transition-all border ${
+                                    className={`py-2 px-0.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all border ${
                                         isSelected
                                             ? 'bg-[#008080] text-white border-[#008080] shadow-sm'
                                             : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'

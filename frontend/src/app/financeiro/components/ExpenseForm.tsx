@@ -39,7 +39,7 @@ const INPUT_CLASS =
   "w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 placeholder:text-slate-400 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none";
 
 const SELECT_CLASS =
-  "w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none";
+  "w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none";
 
 function formatNumberForInput(n: number): string {
   return Number(n).toFixed(2).replace(".", ",");

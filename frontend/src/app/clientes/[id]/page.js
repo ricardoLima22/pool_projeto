@@ -8,6 +8,7 @@ import SplashScreen from '../../../components/SplashScreen';
 import { toast } from 'sonner';
 import ConfirmDeleteDialog from '../../../components/ConfirmDeleteDialog';
 import GpsNavigationModal from '../../../components/GpsNavigationModal';
+import PageHeader from '../../../components/PageHeader';
 import { MapPin, Navigation } from 'lucide-react';
 import { DIAS_SEMANA, gerarAgendaCliente, sincronizarAgendaCliente } from '../../../lib/scheduleGenerator';
 
@@ -24,6 +25,7 @@ export default function DetalhesCliente() {
     const [funcionarioId, setFuncionarioId] = useState('');
     const [tamanhoPiscina, setTamanhoPiscina] = useState('');
     const [diasSemana, setDiasSemana] = useState([]); // Array de id (0 a 6)
+    const [initialDiasSemana, setInitialDiasSemana] = useState([]);
     const [funcionarios, setFuncionarios] = useState([]);
     const [salvando, setSalvando] = useState(false);
     const [userRole, setUserRole] = useState('');
@@ -73,6 +75,7 @@ export default function DetalhesCliente() {
 
                 const loadedDias = (daysData || []).map((d) => d.dia_semana);
                 setDiasSemana(loadedDias);
+                setInitialDiasSemana(loadedDias);
 
                 // Busca funcionários/donos ativos da mesma empresa
                 const { data: funcs } = await supabase
@@ -164,6 +167,7 @@ export default function DetalhesCliente() {
 
             setCliente({ ...cliente, name: nomeLimpo, whatsapp: somenteNumeros, email, address: endereco, pool_volume_m3: parseFloat(volume), pool_size: tamanhoPiscina || null, price: price !== '' ? parseFloat(price) : null, funcionario_id: funcionarioId || null });
             setNome(nomeLimpo);
+            setInitialDiasSemana([...diasSemana]);
             setEditando(false);
             toast.success('Cliente atualizado com sucesso!');
         } else {
@@ -186,54 +190,49 @@ export default function DetalhesCliente() {
     }
 
     return (
-        <main className="min-h-screen bg-[#fcfbf8] pb-24">
+        <main className="min-h-screen bg-[#fcfbf8] pb-[calc(6rem+env(safe-area-inset-bottom))]">
             <ConfirmDeleteDialog 
                 isOpen={deleteDialogOpen}
                 onOpenChange={setDeleteDialogOpen}
                 onConfirm={performDelete}
                 description={`Tem certeza que deseja APAGAR o cliente "${cliente?.name}"? (Esta ação não pode ser desfeita)`}
             />
-            {/* Header */}
-            <div className="flex items-center gap-3 px-4 py-4 pt-6 bg-white border-b border-slate-200 sticky top-0 z-10">
-                <button onClick={() => router.push('/clientes')} className="text-slate-800 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                </button>
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-800">
-                    {editando ? "Editar Cliente" : "Detalhes do Cliente"}
-                </h1>
-            </div>
+            <PageHeader
+                title={editando ? "Editar Cliente" : "Detalhes do Cliente"}
+                onBack={() => router.push('/clientes')}
+            />
 
-            <div className="px-4 pt-2 pb-6 space-y-1">
+            <div className="max-w-4xl mx-auto px-4 pt-2 pb-6 space-y-1">
                 {!editando ? (
                     <div className="space-y-1">
                         <div className="pt-4">
                             <h2 className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Nome</h2>
-                            <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium">{cliente.name}</p>
+                            <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium break-words">{cliente.name}</p>
                         </div>
                         <div className="pt-4">
                             <h2 className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">WhatsApp</h2>
-                            <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium">{cliente.whatsapp || 'Não informado'}</p>
+                            <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium break-words">{cliente.whatsapp || 'Não informado'}</p>
                         </div>
                         <div className="pt-4">
                             <h2 className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">E-mail</h2>
-                            <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium">{cliente.email || 'Não informado'}</p>
+                            <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium break-words">{cliente.email || 'Não informado'}</p>
                         </div>
                         <div className="pt-4">
                             <h2 className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Endereço</h2>
                             {cliente.address ? (
                                 <div
                                     onClick={() => setGpsModalOpen(true)}
-                                    className="w-full border-b-2 border-slate-200 hover:border-[#008080] bg-transparent py-3 flex items-center justify-between cursor-pointer group transition-all"
+                                    className="w-full border-b-2 border-slate-200 hover:border-[#008080] bg-transparent py-3 flex items-center justify-between gap-2 cursor-pointer group transition-all"
                                     role="button"
                                     tabIndex={0}
                                     title="Clique para abrir no Google Maps, Waze ou Apple Maps"
                                 >
-                                    <div className="flex items-start min-w-0 pr-3">
-                                        <p className="text-slate-800 text-sm font-medium leading-tight group-hover:text-teal-900 transition-colors">
+                                    <div className="flex items-start min-w-0 pr-1">
+                                        <p className="text-slate-800 text-sm font-medium leading-tight break-words group-hover:text-teal-900 transition-colors">
                                             {cliente.address}
                                         </p>
                                     </div>
-                                    <span className="shrink-0 flex items-center gap-1 text-xs font-semibold text-[#008080] bg-teal-50 group-hover:bg-teal-100 px-2.5 py-1 rounded-full border border-teal-200/80 transition-all shadow-xs">
+                                    <span className="shrink-0 flex items-center gap-1 text-xs font-semibold text-[#008080] bg-teal-50 group-hover:bg-teal-100 px-2.5 py-1 rounded-full border border-teal-200/80 transition-all shadow-xs whitespace-nowrap">
                                         <Navigation className="w-3 h-3 text-[#008080]" />
                                         Abrir GPS
                                     </span>
@@ -285,16 +284,16 @@ export default function DetalhesCliente() {
                         </div>
 
                         {userRole !== 'funcionario' && (
-                            <div className="pt-8 flex gap-4">
+                            <div className="pt-8 flex gap-2.5 sm:gap-4">
                                 <button
                                     onClick={() => setEditando(true)}
-                                    className="flex-1 bg-[#2ECC71] hover:bg-[#27ae60] text-white py-3.5 rounded-xl font-bold text-sm tracking-wide shadow-sm active:scale-95 transition-all text-center uppercase"
+                                    className="flex-1 bg-[#2ECC71] hover:bg-[#27ae60] text-white py-3.5 px-2 sm:px-4 rounded-xl font-bold text-xs sm:text-sm tracking-wide shadow-sm active:scale-95 transition-all text-center uppercase"
                                 >
                                     Editar Cliente
                                 </button>
                                 <button
                                     onClick={handleDelete}
-                                    className="flex-1 bg-white border border-red-500 text-red-500 hover:bg-red-50 py-3.5 rounded-xl font-bold active:scale-95 transition-all text-sm uppercase text-center"
+                                    className="flex-1 bg-white border border-red-500 text-red-500 hover:bg-red-50 py-3.5 px-2 sm:px-4 rounded-xl font-bold active:scale-95 transition-all text-xs sm:text-sm uppercase text-center"
                                 >
                                     Excluir Cliente
                                 </button>
@@ -360,7 +359,7 @@ export default function DetalhesCliente() {
                                 required
                                 value={tamanhoPiscina}
                                 onChange={(e) => setTamanhoPiscina(e.target.value)}
-                                className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
+                                className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
                                 style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                             >
                                 <option value="" disabled>Selecione o tamanho...</option>
@@ -373,7 +372,7 @@ export default function DetalhesCliente() {
                             <select
                                 value={funcionarioId}
                                 onChange={(e) => setFuncionarioId(e.target.value)}
-                                className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
+                                className="w-full border-b-2 border-slate-200 bg-transparent py-3 pr-7 text-slate-800 focus:border-[#008080] focus:outline-none transition-colors text-sm appearance-none"
                                 style={{ backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '0.65em auto' }}
                             >
                                 <option value="">Selecione um funcionário...</option>
@@ -385,7 +384,7 @@ export default function DetalhesCliente() {
                         {/* Múltiplos Dias da Limpeza */}
                         <div className="pt-4">
                             <label className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-2">Dias da Limpeza (Recorrentes)</label>
-                            <div className="grid grid-cols-7 gap-1.5">
+                            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
                                 {DIAS_SEMANA.map((dia) => {
                                     const isSelected = diasSemana.includes(dia.id);
                                     return (
@@ -393,7 +392,7 @@ export default function DetalhesCliente() {
                                             key={dia.id}
                                             type="button"
                                             onClick={() => toggleDiaSemana(dia.id)}
-                                            className={`py-2 rounded-lg text-xs font-semibold transition-all border ${
+                                            className={`py-2 px-0.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all border ${
                                                 isSelected
                                                     ? 'bg-[#008080] text-white border-[#008080] shadow-sm'
                                                     : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
@@ -406,7 +405,7 @@ export default function DetalhesCliente() {
                             </div>
                         </div>
 
-                        <div className="pt-8 flex gap-4">
+                        <div className="pt-8 flex gap-2.5 sm:gap-4">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -418,17 +417,17 @@ export default function DetalhesCliente() {
                                     setPrice(cliente.price ?? '');
                                     setFuncionarioId(cliente.funcionario_id || '');
                                     setTamanhoPiscina(cliente.pool_size || '');
-                                    setDiaLimpeza(cliente.dia_limpeza || '');
+                                    setDiasSemana([...initialDiasSemana]);
                                     setEditando(false);
                                 }}
                                 disabled={salvando}
-                                className="flex-1 bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 py-3.5 rounded-xl font-bold active:scale-95 transition-all text-sm uppercase text-center"
+                                className="flex-1 bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 py-3.5 px-2 sm:px-4 rounded-xl font-bold active:scale-95 transition-all text-xs sm:text-sm uppercase text-center"
                             >
                                 Cancelar
                             </button>
                             <button
                                 type="submit" disabled={salvando}
-                                className="flex-1 bg-[#2ECC71] hover:bg-[#27ae60] text-white py-3.5 rounded-xl font-bold tracking-wide shadow-sm active:scale-95 transition-all text-sm uppercase text-center"
+                                className="flex-1 bg-[#2ECC71] hover:bg-[#27ae60] text-white py-3.5 px-2 sm:px-4 rounded-xl font-bold tracking-wide shadow-sm active:scale-95 transition-all text-xs sm:text-sm uppercase text-center"
                             >
                                 {salvando ? 'Salvando...' : 'Salvar Alterações'}
                             </button>

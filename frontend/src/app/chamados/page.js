@@ -123,20 +123,21 @@ export default function ListagemChamados() {
                 className="px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-8 rounded-b-3xl"
                 style={{ background: "linear-gradient(135deg, hsl(225 75% 48%), hsl(225 85% 60%))" }}
             >
-                <div className="flex items-center justify-between mb-5">
-                    <div className="flex items-center gap-3">
-                        <button onClick={() => router.push("/home")} className="text-white/80 hover:text-white transition-colors">
+                <div className="max-w-4xl mx-auto">
+                <div className="flex items-center justify-between gap-2 mb-5">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <button onClick={() => router.push("/home")} className="text-white/80 hover:text-white transition-colors p-1.5 -ml-1.5 shrink-0">
                             <ArrowLeft className="h-5 w-5" />
                         </button>
-                        <div>
-                            <h1 className="text-xl font-bold text-white">Meus Chamados</h1>
-                            <p className="text-white/60 text-xs mt-0.5">Gerencie seus serviços</p>
+                        <div className="min-w-0">
+                            <h1 className="text-lg sm:text-xl font-bold text-white truncate">Meus Chamados</h1>
+                            <p className="text-white/60 text-xs mt-0.5 truncate">Gerencie seus serviços</p>
                         </div>
                     </div>
                     {userRole !== 'funcionario' && (
                         <button
                             onClick={() => router.push('/chamados/novo')}
-                            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors"
+                            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors shrink-0"
                         >
                             <Plus className="h-4 w-4" />
                             Novo
@@ -171,9 +172,11 @@ export default function ListagemChamados() {
                         className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/15 backdrop-blur-sm text-sm text-white placeholder:text-white/40 focus:outline-none focus:bg-white/25 transition-colors border border-white/10"
                     />
                 </div>
+                </div>
             </header>
 
-            <div className="flex-1 bg-[#fcfbf8] pb-24">
+            <div className="flex-1 bg-[#fcfbf8] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+            <div className="max-w-4xl mx-auto">
             {/* Filter Tabs */}
             <div className="px-5 -mt-3">
                 <div className="bg-white rounded-xl border border-slate-200 p-1 flex gap-1 shadow-sm">
@@ -217,8 +220,8 @@ export default function ListagemChamados() {
 
                                     <div className="p-4">
                                         {/* Top row */}
-                                        <div className="flex items-start justify-between mb-3">
-                                            <div className="flex items-center gap-3">
+                                        <div className="flex items-start justify-between gap-2 mb-3">
+                                            <div className="flex items-center gap-3 min-w-0 flex-1">
                                                 <div
                                                     className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                                                     style={{ background: "hsl(225 75% 52% / 0.1)" }}
@@ -229,15 +232,15 @@ export default function ListagemChamados() {
                                                         <Wrench className="h-5 w-5" style={{ color: "hsl(225 75% 52%)" }} />
                                                     )}
                                                 </div>
-                                                <div>
-                                                    <p className="font-bold text-slate-800 text-[15px]">{chamado.customers?.name || 'Cliente Removido'}</p>
-                                                    <p className="text-xs font-semibold" style={{ color: "hsl(225 75% 52%)" }}>
+                                                <div className="min-w-0">
+                                                    <p className="font-bold text-slate-800 text-[15px] truncate">{chamado.customers?.name || 'Cliente Removido'}</p>
+                                                    <p className="text-xs font-semibold truncate" style={{ color: "hsl(225 75% 52%)" }}>
                                                         {chamado.service_types?.name || 'Serviço Padrão'}
                                                     </p>
                                                 </div>
                                             </div>
                                             <span
-                                                className={`text-[10px] font-bold tracking-wider px-2.5 py-1 rounded-lg uppercase whitespace-nowrap ${
+                                                className={`text-[10px] font-bold tracking-wider px-2.5 py-1 rounded-lg uppercase whitespace-nowrap shrink-0 ${
                                                     isPendente
                                                         ? "bg-amber-100 text-amber-700"
                                                         : chamado.status?.toLowerCase() === 'cancelado' 
@@ -251,14 +254,14 @@ export default function ListagemChamados() {
 
                                         {/* Description */}
                                         <div className="bg-slate-50/80 rounded-xl px-3 py-2.5 mb-3">
-                                            <p className="text-sm text-slate-500 whitespace-pre-wrap line-clamp-2">
+                                            <p className="text-sm text-slate-500 whitespace-pre-wrap line-clamp-2 break-words">
                                                 {chamado.description || 'Nenhuma descrição fornecida.'}
                                             </p>
                                         </div>
 
                                         {/* Bottom row */}
-                                        <div className="flex items-center justify-between mt-1">
-                                            <div className="flex items-center gap-4">
+                                        <div className="flex items-center justify-between gap-2 flex-wrap mt-1">
+                                            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                                                 <p className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
                                                     <User className="h-3.5 w-3.5" style={{ color: "hsl(225 75% 52%)" }} />
                                                     {chamado.profiles?.full_name?.split(' ')[0] || 'N/A'}
@@ -302,6 +305,7 @@ export default function ListagemChamados() {
                             </div>
                         )}
                 </>
+            </div>
             </div>
             </div>
         </div>

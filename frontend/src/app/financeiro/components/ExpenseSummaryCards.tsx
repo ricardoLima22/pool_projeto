@@ -23,13 +23,13 @@ type Props = {
 
 function SkeletonCard() {
   return (
-    <div className="bg-card border border-border rounded-2xl p-5 shadow-sm animate-pulse">
-      <div className="flex items-start justify-between mb-3">
+    <div className="bg-card border border-border rounded-2xl p-3.5 sm:p-5 shadow-sm animate-pulse">
+      <div className="flex items-start justify-between mb-2.5 sm:mb-3">
         <div className="h-4 bg-muted rounded w-1/2" />
-        <div className="bg-muted rounded-lg w-8 h-8" />
+        <div className="bg-muted rounded-lg w-7 h-7 sm:w-8 sm:h-8" />
       </div>
-      <div className="h-7 bg-muted rounded w-3/4" />
-      <div className="h-3 bg-muted rounded w-1/3 mt-2" />
+      <div className="h-6 sm:h-7 bg-muted rounded w-3/4" />
+      <div className="h-3 bg-muted rounded w-2/3 mt-2" />
     </div>
   );
 }
@@ -50,15 +50,15 @@ function KpiCard({
   hintClass?: string;
 }) {
   return (
-    <div className="bg-card border border-border rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow min-w-0">
-      <div className="flex items-start justify-between gap-2 mb-3">
-        <p className="text-sm text-muted-foreground truncate">{label}</p>
-        <div className="bg-primary/10 rounded-lg p-2 shrink-0">{icon}</div>
+    <div className="bg-card border border-border rounded-2xl p-3.5 sm:p-5 shadow-sm hover:shadow-md transition-shadow min-w-0 flex flex-col justify-between">
+      <div className="flex items-start justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+        <p className="text-xs sm:text-sm text-muted-foreground leading-tight line-clamp-2 sm:truncate">{label}</p>
+        <div className="bg-primary/10 rounded-lg p-1.5 sm:p-2 shrink-0">{icon}</div>
       </div>
-      <p className="text-2xl font-bold text-card-foreground truncate" title={value}>
+      <p className="text-base sm:text-2xl font-bold text-card-foreground truncate" title={value}>
         {value}
       </p>
-      <p className={`text-xs mt-1 ${hintClass}`}>{hint}</p>
+      <p className={`text-[11px] sm:text-xs mt-1 leading-snug ${hintClass}`}>{hint}</p>
     </div>
   );
 }
@@ -111,7 +111,7 @@ export function ExpenseSummaryCards({
 }: Props) {
   if (loading) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {[...Array(4)].map((_, i) => (
           <SkeletonCard key={i} />
         ))}
@@ -128,7 +128,7 @@ export function ExpenseSummaryCards({
   // Modo multi-mês: não soma 1 mês de comissões (snapshot atual) com N meses de despesas
   if (!isSingleMonth) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <KpiCard
           icon={<DollarSign className="h-4 w-4 text-primary" />}
           label="Despesas no Período"
@@ -165,7 +165,7 @@ export function ExpenseSummaryCards({
   const totalSaidas = Math.round((totalDespesas + totalComissoes) * 100) / 100;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       {/* 1. Total Geral de Saídas (Despesas + Comissões) */}
       <KpiCard
         icon={<DollarSign className="h-4 w-4 text-primary" />}

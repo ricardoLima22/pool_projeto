@@ -107,7 +107,7 @@ function ChartCard({
     <div
       className={`bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col min-w-0 ${className}`}
     >
-      <div className="flex items-start justify-between gap-2 mb-4">
+      <div className="flex items-start justify-between gap-2 flex-wrap mb-4">
         <div className="min-w-0">
           <h3 className="font-semibold text-card-foreground text-sm">
             {title}
@@ -260,7 +260,7 @@ export function ExpenseDashboard({
             <ResponsiveContainer width="100%" height={260}>
               <LineChart
                 data={lineData}
-                margin={{ top: 8, right: 12, left: 4, bottom: 5 }}
+                margin={{ top: 8, right: 8, left: -4, bottom: 5 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
                 <XAxis
@@ -269,6 +269,7 @@ export function ExpenseDashboard({
                   stroke={gridStroke}
                   axisLine={false}
                   tickLine={false}
+                  minTickGap={14}
                 />
                 <YAxis
                   tickFormatter={shortBRL}
@@ -276,7 +277,7 @@ export function ExpenseDashboard({
                   stroke={gridStroke}
                   axisLine={false}
                   tickLine={false}
-                  width={54}
+                  width={48}
                 />
                 <Tooltip content={<CustomTooltip />} />
                 <Legend
@@ -343,13 +344,13 @@ export function ExpenseDashboard({
           }
           footer={
             distData.length > 0 ? (
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-muted-foreground font-medium">
                   {showCommissionsInDist
                     ? "Total (Despesas + Comissões)"
                     : "Total de Despesas no Período"}
                 </span>
-                <span className="font-bold text-card-foreground">
+                <span className="font-bold text-card-foreground shrink-0 whitespace-nowrap">
                   {formatBRL(showCommissionsInDist ? distTotal : totalDespesas)}
                 </span>
               </div>
@@ -372,7 +373,7 @@ export function ExpenseDashboard({
                         {item.name}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                       <span className="font-bold text-card-foreground">
                         {formatBRL(item.value)}
                       </span>
@@ -405,7 +406,7 @@ export function ExpenseDashboard({
           <ResponsiveContainer width="100%" height={240}>
             <BarChart
               data={barData}
-              margin={{ top: 8, right: 12, left: 4, bottom: 5 }}
+              margin={{ top: 8, right: 8, left: -4, bottom: 5 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -418,6 +419,7 @@ export function ExpenseDashboard({
                 stroke={gridStroke}
                 axisLine={false}
                 tickLine={false}
+                minTickGap={14}
               />
               <YAxis
                 tickFormatter={shortBRL}
@@ -425,7 +427,7 @@ export function ExpenseDashboard({
                 stroke={gridStroke}
                 axisLine={false}
                 tickLine={false}
-                width={54}
+                width={48}
               />
               <Tooltip content={<CustomTooltip />} />
               <Legend

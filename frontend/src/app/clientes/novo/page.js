@@ -16,6 +16,7 @@ export default function NovoCliente() {
     const [volume, setVolume] = useState('');
     const [tamanhoPiscina, setTamanhoPiscina] = useState('');
     const [price, setPrice] = useState('');
+    const [diaPagamento, setDiaPagamento] = useState('');
     const [diasSemana, setDiasSemana] = useState([]); // Array de id (0 a 6)
     const [funcionarios, setFuncionarios] = useState([]);
     const [funcionarioId, setFuncionarioId] = useState('');
@@ -84,6 +85,20 @@ export default function NovoCliente() {
             return;
         }
 
+        // Validação do Dia do pagamento (opcional, inteiro entre 1 e 31)
+        let diaPagamentoNum = null;
+        if (diaPagamento.trim() !== '') {
+            if (!/^\d+$/.test(diaPagamento.trim())) {
+                toast.error('O Dia do pagamento deve ser um número inteiro entre 1 e 31.');
+                return;
+            }
+            diaPagamentoNum = parseInt(diaPagamento.trim(), 10);
+            if (!Number.isInteger(diaPagamentoNum) || diaPagamentoNum < 1 || diaPagamentoNum > 31) {
+                toast.error('O Dia do pagamento deve estar entre 1 e 31.');
+                return;
+            }
+        }
+
         setLoading(true);
 
         // Pega o ID do usuário logado
@@ -99,6 +114,7 @@ export default function NovoCliente() {
                     email: email || null,
                     address: endereco,
                     price: price !== '' ? parseFloat(price) : null,
+                    dia_pagamento: diaPagamentoNum,
                     pool_volume_m3: parseFloat(volume),
                     pool_size: tamanhoPiscina,
                     company_id: companyId,
@@ -202,6 +218,36 @@ export default function NovoCliente() {
                             }
                         }}
                     />
+                </div>
+
+                <div className="pt-4">
+                    <label htmlFor="dia-pagamento-novo" className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Dia do pagamento</label>
+                    <input
+                        id="dia-pagamento-novo"
+                        type="number"
+                        inputMode="numeric"
+                        step="1"
+                        min="1"
+                        max="31"
+                        value={diaPagamento}
+                        placeholder="Ex: 10 (dia de vencimento mensal, 1 a 31)"
+                        className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 placeholder:text-slate-400 focus:border-[#008080] focus:outline-none transition-colors text-sm rounded-none appearance-none"
+                        onKeyDown={(e) => {
+                            if (['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault();
+                        }}
+                        onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '');
+                            if (raw === '') {
+                                setDiaPagamento('');
+                                return;
+                            }
+                            const n = parseInt(raw, 10);
+                            if (n >= 1 && n <= 31) {
+                                setDiaPagamento(String(n));
+                            }
+                        }}
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">Opcional. Informe um dia entre 1 e 31 para acompanhamento mensal.</p>
                 </div>
 
                 <div className="pt-4">

@@ -28,6 +28,7 @@ import { ExpenseDashboard } from "./components/ExpenseDashboard";
 import { PeriodFilterBar } from "./components/PeriodFilterBar";
 import ConfirmDeleteDialog from "@/components/ConfirmDeleteDialog";
 import PageHeader from "@/components/PageHeader";
+import SplashScreen from "@/components/SplashScreen";
 import {
   Settings,
   BarChart3,
@@ -494,16 +495,9 @@ export default function FinanceiroPage() {
     }
   };
 
-  // Evita flash de tela antes da validação de permissão
-  if (!authorized && !loadError) {
-    return (
-      <div className="min-h-screen bg-[#fcfbf8] flex items-center justify-center p-6">
-        <div className="flex items-center gap-3 text-slate-500 text-sm">
-          <span className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin inline-block" />
-          Carregando financeiro...
-        </div>
-      </div>
-    );
+  // Tela de carregamento padrão (SplashScreen) durante verificação de acesso e carga inicial
+  if ((!authorized && !loadError) || (loadingData && !snapshot && !loadError)) {
+    return <SplashScreen message="Carregando Financeiro..." />;
   }
 
   // ── Render ────────────────────────────────────────────────────────────────

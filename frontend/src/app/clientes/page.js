@@ -251,6 +251,11 @@ export default function ListagemClientes() {
                                                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cliente.price)}
                                             </span>
                                         )}
+                                        {userRole !== 'funcionario' && cliente.dia_pagamento != null && (
+                                            <span className="text-[10px] font-bold text-amber-700 uppercase">
+                                                Venc.: dia {cliente.dia_pagamento}
+                                            </span>
+                                        )}
                                         {(() => {
                                             const diasFormatados = cliente.customer_cleaning_days && cliente.customer_cleaning_days.length > 0
                                                 ? cliente.customer_cleaning_days

@@ -22,6 +22,7 @@ export default function DetalhesCliente() {
     const [endereco, setEndereco] = useState('');
     const [volume, setVolume] = useState('');
     const [price, setPrice] = useState('');
+    const [diaPagamento, setDiaPagamento] = useState('');
     const [funcionarioId, setFuncionarioId] = useState('');
     const [tamanhoPiscina, setTamanhoPiscina] = useState('');
     const [diasSemana, setDiasSemana] = useState([]); // Array de id (0 a 6)
@@ -64,6 +65,7 @@ export default function DetalhesCliente() {
                 setEndereco(data.address || '');
                 setVolume(data.pool_volume_m3 ?? '');
                 setPrice(data.price ?? '');
+                setDiaPagamento(data.dia_pagamento != null ? String(data.dia_pagamento) : '');
                 setFuncionarioId(data.funcionario_id || '');
                 setTamanhoPiscina(data.pool_size || '');
 
@@ -126,6 +128,19 @@ export default function DetalhesCliente() {
             return;
         }
 
+        let diaPagamentoNum = null;
+        if (String(diaPagamento).trim() !== '') {
+            if (!/^\d+$/.test(String(diaPagamento).trim())) {
+                toast.error('O Dia do pagamento deve ser um número inteiro entre 1 e 31.');
+                return;
+            }
+            diaPagamentoNum = parseInt(String(diaPagamento).trim(), 10);
+            if (!Number.isInteger(diaPagamentoNum) || diaPagamentoNum < 1 || diaPagamentoNum > 31) {
+                toast.error('O Dia do pagamento deve estar entre 1 e 31.');
+                return;
+            }
+        }
+
         setSalvando(true);
         const { error } = await supabase
             .from('customers')
@@ -137,6 +152,7 @@ export default function DetalhesCliente() {
                 pool_volume_m3: parseFloat(volume),
                 pool_size: tamanhoPiscina || null,
                 price: price !== '' ? parseFloat(price) : null,
+                dia_pagamento: diaPagamentoNum,
                 funcionario_id: funcionarioId || null,
             })
             .eq('id', id);
@@ -165,7 +181,7 @@ export default function DetalhesCliente() {
             // Remove agendamentos pendentes futuros em dias que o cliente não tem mais
             await sincronizarAgendaCliente(id, diasSemana);
 
-            setCliente({ ...cliente, name: nomeLimpo, whatsapp: somenteNumeros, email, address: endereco, pool_volume_m3: parseFloat(volume), pool_size: tamanhoPiscina || null, price: price !== '' ? parseFloat(price) : null, funcionario_id: funcionarioId || null });
+            setCliente({ ...cliente, name: nomeLimpo, whatsapp: somenteNumeros, email, address: endereco, pool_volume_m3: parseFloat(volume), pool_size: tamanhoPiscina || null, price: price !== '' ? parseFloat(price) : null, dia_pagamento: diaPagamentoNum, funcionario_id: funcionarioId || null });
             setNome(nomeLimpo);
             setInitialDiasSemana([...diasSemana]);
             setEditando(false);
@@ -242,12 +258,20 @@ export default function DetalhesCliente() {
                             )}
                         </div>
                         {userRole !== 'funcionario' && (
+                        <>
                         <div className="pt-4">
                             <h2 className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Valor (R$)</h2>
                             <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium">
                                 {cliente.price != null ? `R$ ${Number(cliente.price).toFixed(2).replace('.', ',')}` : 'Não informado'}
                             </p>
                         </div>
+                        <div className="pt-4">
+                            <h2 className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Dia do pagamento</h2>
+                            <p className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 text-sm font-medium">
+                                {cliente.dia_pagamento != null ? `Todo dia ${cliente.dia_pagamento}` : 'Não definido'}
+                            </p>
+                        </div>
+                        </>
                         )}
                         <div className="pt-4">
                             <h2 className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Volume da Piscina (m³)</h2>
@@ -343,6 +367,35 @@ export default function DetalhesCliente() {
                             />
                         </div>
                         <div className="pt-4">
+                            <label htmlFor="dia-pagamento-edit" className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Dia do pagamento</label>
+                            <input
+                                id="dia-pagamento-edit"
+                                type="number"
+                                inputMode="numeric"
+                                step="1"
+                                min="1"
+                                max="31"
+                                value={diaPagamento}
+                                placeholder="Ex: 10 (dia de vencimento mensal, 1 a 31)"
+                                onKeyDown={(e) => {
+                                    if (['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault();
+                                }}
+                                onChange={(e) => {
+                                    const raw = e.target.value.replace(/\D/g, '');
+                                    if (raw === '') {
+                                        setDiaPagamento('');
+                                        return;
+                                    }
+                                    const n = parseInt(raw, 10);
+                                    if (n >= 1 && n <= 31) {
+                                        setDiaPagamento(String(n));
+                                    }
+                                }}
+                                className="w-full border-b-2 border-slate-200 bg-transparent py-3 text-slate-800 placeholder:text-slate-400 focus:border-[#008080] focus:outline-none transition-colors text-sm"
+                            />
+                            <p className="text-[11px] text-slate-400 mt-1">Opcional. Informe um dia entre 1 e 31 para acompanhamento mensal.</p>
+                        </div>
+                        <div className="pt-4">
                             <label className="text-[11px] font-semibold tracking-wide text-[#008080] uppercase block mb-1">Volume (m³)</label>
                             <input
                                 required type="number" step="0.1" min="0" value={volume}
@@ -415,6 +468,7 @@ export default function DetalhesCliente() {
                                     setEndereco(cliente.address || '');
                                     setVolume(cliente.pool_volume_m3 ?? '');
                                     setPrice(cliente.price ?? '');
+                                    setDiaPagamento(cliente.dia_pagamento != null ? String(cliente.dia_pagamento) : '');
                                     setFuncionarioId(cliente.funcionario_id || '');
                                     setTamanhoPiscina(cliente.pool_size || '');
                                     setDiasSemana([...initialDiasSemana]);

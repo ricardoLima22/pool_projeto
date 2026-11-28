@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import { useWeather } from '../../hooks/useWeather';
-import { Droplets, LogOut, Camera, Users, UserPlus, Package, PlusCircle, Calendar, MapPin, Clock, TrendingUp, Waves, Thermometer, Wallet, User, DollarSign, Navigation } from "lucide-react";
+import { Droplets, LogOut, Camera, Users, UserPlus, Package, PlusCircle, Calendar, MapPin, Clock, TrendingUp, Waves, Thermometer, Wallet, User, DollarSign, Navigation, CalendarCheck2 } from "lucide-react";
 import SplashScreen from '../../components/SplashScreen';
 import GpsNavigationModal from '../../components/GpsNavigationModal';
 import { garantirAgendaMesEmpresa, getHojeStr, getLimitesDiaLocalISO } from '../../lib/scheduleGenerator';
@@ -334,7 +334,10 @@ export default function Dashboard() {
                             {/* <QuickCard onClick={() => router.push('/chamados/novo')} icon={<PlusCircle className="h-5 w-5 text-blue-500" />} title="Novo Chamado" subtitle="Gerar serviço" /> */}
                             <QuickCard onClick={() => router.push('/funcionarios/comissoes')} icon={<Wallet className="h-5 w-5 text-blue-500" />} title="Comissões" subtitle="Fechamento mensal" />
                             {profile?.roleName?.toLowerCase() !== 'funcionario' && (
-                                <QuickCard onClick={() => router.push('/financeiro')} icon={<DollarSign className="h-5 w-5 text-blue-500" />} title="Financeiro" subtitle="Controle de gastos" />
+                                <>
+                                    <QuickCard onClick={() => router.push('/financeiro')} icon={<DollarSign className="h-5 w-5 text-blue-500" />} title="Financeiro" subtitle="Controle de gastos" />
+                                    <QuickCard onClick={() => router.push('/pagamentos')} icon={<CalendarCheck2 className="h-5 w-5 text-blue-500" />} title="Controle de Pagamentos" subtitle="Mensalidades dos clientes" />
+                                </>
                             )}
                         </div>
                     </section>

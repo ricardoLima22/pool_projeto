@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Dict, Optional, List
 from uuid import UUID
 
@@ -25,6 +25,7 @@ class ClienteSchema(BaseModel):
     pool_volume_m3: float
     dia_limpeza: Optional[str] = None
     dias_limpeza: Optional[List[int]] = None
+    dia_pagamento: Optional[int] = Field(default=None, ge=1, le=31)
 
 class AgendamentoSchema(BaseModel):
     customer_id: UUID

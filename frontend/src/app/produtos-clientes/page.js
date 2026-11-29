@@ -351,41 +351,41 @@ export default function ProdutosAusentesClientesPage() {
 
             <div className="max-w-4xl mx-auto px-4 py-6 space-y-4">
                 {/* Indicadores */}
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-2.5 sm:p-4 text-center flex flex-col justify-center min-w-0">
-                        <div className="flex justify-center text-blue-500 mb-1">
-                            <Users className="w-5 h-5" />
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 animate-fade-in">
+                    <div className="bg-white rounded-2xl border border-slate-200/75 px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col justify-between min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <div className="flex items-center justify-between gap-1.5 mb-2">
+                            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
+                                Total clientes
+                            </p>
+                            <Users className="w-4 h-4 text-slate-400 shrink-0" strokeWidth={1.75} />
                         </div>
-                        <span className="text-lg sm:text-xl font-bold tracking-tight text-slate-800">
+                        <span className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none text-slate-900">
                             {indicadores.totalClientes}
                         </span>
-                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate">
-                            Total clientes
-                        </p>
                     </div>
 
-                    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-2.5 sm:p-4 text-center flex flex-col justify-center min-w-0">
-                        <div className="flex justify-center text-amber-500 mb-1">
-                            <AlertTriangle className="w-5 h-5" />
+                    <div className="bg-white rounded-2xl border border-slate-200/75 px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col justify-between min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <div className="flex items-center justify-between gap-1.5 mb-2">
+                            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
+                                Com ausências
+                            </p>
+                            <AlertTriangle className={`w-4 h-4 shrink-0 ${indicadores.clientesComAusentes > 0 ? 'text-[#008080]' : 'text-slate-400'}`} strokeWidth={1.75} />
                         </div>
-                        <span className="text-lg sm:text-xl font-bold tracking-tight text-amber-600">
+                        <span className={`text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none ${indicadores.clientesComAusentes > 0 ? 'text-[#008080]' : 'text-slate-900'}`}>
                             {indicadores.clientesComAusentes}
                         </span>
-                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate">
-                            Com ausências
-                        </p>
                     </div>
 
-                    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-2.5 sm:p-4 text-center flex flex-col justify-center min-w-0">
-                        <div className="flex justify-center text-[#008080] mb-1">
-                            <Package className="w-5 h-5" />
+                    <div className="bg-white rounded-2xl border border-slate-200/75 px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col justify-between min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <div className="flex items-center justify-between gap-1.5 mb-2">
+                            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">
+                                Ausentes
+                            </p>
+                            <Package className={`w-4 h-4 shrink-0 ${indicadores.totalProdutosAusentes > 0 ? 'text-[#008080]' : 'text-slate-400'}`} strokeWidth={1.75} />
                         </div>
-                        <span className="text-lg sm:text-xl font-bold tracking-tight text-[#008080]">
+                        <span className={`text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none ${indicadores.totalProdutosAusentes > 0 ? 'text-[#008080]' : 'text-slate-900'}`}>
                             {indicadores.totalProdutosAusentes}
                         </span>
-                        <p className="text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate">
-                            Produtos ausentes
-                        </p>
                     </div>
                 </div>
 

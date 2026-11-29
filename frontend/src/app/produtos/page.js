@@ -83,22 +83,24 @@ export default function Produtos() {
 
             <div className="max-w-4xl mx-auto px-4 py-6 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-4">
                 {/* Summary */}
-                <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-3 sm:p-4 text-center flex flex-col justify-center">
-                        <span className="text-lg sm:text-xl font-bold tracking-tight text-slate-800">{produtos.length}</span>
-                        <p className="text-[11px] font-medium text-slate-500 mt-0.5">Produtos</p>
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3 animate-fade-in">
+                    <div className="bg-white rounded-2xl border border-slate-200/75 px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col justify-between min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <p className="text-[11px] sm:text-xs font-medium text-slate-500 mb-2 truncate">Produtos</p>
+                        <span className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none text-slate-900">
+                            {produtos.length}
+                        </span>
                     </div>
-                    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-3 sm:p-4 text-center flex flex-col justify-center">
-                        <span className="text-lg sm:text-xl font-bold tracking-tight text-amber-500">
+                    <div className="bg-white rounded-2xl border border-slate-200/75 px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col justify-between min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <p className="text-[11px] sm:text-xs font-medium text-slate-500 mb-2 truncate">Baixo</p>
+                        <span className={`text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none ${produtos.filter((p) => p.status === "baixo").length > 0 ? "text-[#008080]" : "text-slate-900"}`}>
                             {produtos.filter((p) => p.status === "baixo").length}
                         </span>
-                        <p className="text-[11px] font-medium text-slate-500 mt-0.5">Baixo</p>
                     </div>
-                    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-3 sm:p-4 text-center flex flex-col justify-center">
-                        <span className="text-lg sm:text-xl font-bold tracking-tight text-red-500">
+                    <div className="bg-white rounded-2xl border border-slate-200/75 px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col justify-between min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <p className="text-[11px] sm:text-xs font-medium text-slate-500 mb-2 truncate">Crítico</p>
+                        <span className={`text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none ${produtos.filter((p) => p.status === "crítico").length > 0 ? "text-red-600" : "text-slate-900"}`}>
                             {produtos.filter((p) => p.status === "crítico").length}
                         </span>
-                        <p className="text-[11px] font-medium text-slate-500 mt-0.5">Crítico</p>
                     </div>
                 </div>
 

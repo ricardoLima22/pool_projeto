@@ -3,7 +3,6 @@
 import {
   Users,
   CheckCircle2,
-  Clock,
   AlertTriangle,
   CalendarClock,
 } from "lucide-react";
@@ -24,9 +23,7 @@ type CardDef = {
   label: string;
   value: number;
   icon: React.ReactNode;
-  accentBorder: string;
-  activeRing: string;
-  iconBg: string;
+  activeClass: string;
   valueColor: string;
 };
 
@@ -41,61 +38,63 @@ export function PaymentSummaryCards({
       id: "todos",
       label: "Total de clientes",
       value: summary.totalAcompanhados,
-      icon: <Users className="h-4 w-4 text-[#008080]" />,
-      accentBorder: "border-slate-200",
-      activeRing: "ring-2 ring-[#008080]/30 border-[#008080]",
-      iconBg: "bg-teal-50",
-      valueColor: "text-slate-800",
+      icon: (
+        <Users
+          className="h-4 w-4 text-slate-400 shrink-0"
+          strokeWidth={1.75}
+        />
+      ),
+      activeClass: "border-[#008080]/50 bg-[#008080]/[0.03]",
+      valueColor: "text-slate-900",
     },
     {
       id: "pago",
       label: "Pagos",
       value: summary.pagos,
-      icon: <CheckCircle2 className="h-4 w-4 text-emerald-600" />,
-      accentBorder: "border-emerald-200/80",
-      activeRing: "ring-2 ring-emerald-500/30 border-emerald-500",
-      iconBg: "bg-emerald-50",
-      valueColor: "text-emerald-700",
+      icon: (
+        <CheckCircle2
+          className="h-4 w-4 text-[#008080] shrink-0"
+          strokeWidth={1.75}
+        />
+      ),
+      activeClass: "border-[#008080]/50 bg-[#008080]/[0.03]",
+      valueColor: summary.pagos > 0 ? "text-[#008080]" : "text-slate-900",
     },
     {
       id: "vence_hoje",
       label: "Vencem hoje",
       value: summary.vencemHoje,
-      icon: <CalendarClock className="h-4 w-4 text-amber-600" />,
-      accentBorder: "border-amber-200/80",
-      activeRing: "ring-2 ring-amber-500/30 border-amber-500",
-      iconBg: "bg-amber-50",
-      valueColor: "text-amber-700",
+      icon: (
+        <CalendarClock
+          className="h-4 w-4 text-slate-400 shrink-0"
+          strokeWidth={1.75}
+        />
+      ),
+      activeClass: "border-[#008080]/50 bg-[#008080]/[0.03]",
+      valueColor: "text-slate-900",
     },
     {
       id: "atrasado",
       label: "Atrasados",
       value: summary.atrasados,
-      icon: <AlertTriangle className="h-4 w-4 text-red-600" />,
-      accentBorder: "border-red-200/80",
-      activeRing: "ring-2 ring-red-500/30 border-red-500",
-      iconBg: "bg-red-50",
-      valueColor: "text-red-700",
-    },
-    {
-      id: "pendente",
-      label: "Pendentes",
-      value: summary.pendentes,
-      icon: <Clock className="h-4 w-4 text-slate-600" />,
-      accentBorder: "border-slate-200",
-      activeRing: "ring-2 ring-slate-400/40 border-slate-500",
-      iconBg: "bg-slate-100",
-      valueColor: "text-slate-700",
+      icon: (
+        <AlertTriangle
+          className={`h-4 w-4 shrink-0 ${
+            summary.atrasados > 0 ? "text-red-500/80" : "text-slate-400"
+          }`}
+          strokeWidth={1.75}
+        />
+      ),
+      activeClass: "border-[#008080]/50 bg-[#008080]/[0.03]",
+      valueColor: summary.atrasados > 0 ? "text-red-600" : "text-slate-900",
     },
   ];
 
   return (
-    <div className="space-y-2.5">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-        {cards.map((card, index) => {
+    <div className="space-y-2.5 animate-fade-in">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {cards.map((card) => {
           const isActive = activeFilter === card.id;
-          // No layout 2 colunas do mobile, faz o primeiro card ("Total de clientes") ocupar a largura total
-          const mobileSpan = index === 0 ? "col-span-2 sm:col-span-1" : "";
 
           return (
             <button
@@ -107,23 +106,23 @@ export function PaymentSummaryCards({
                 )
               }
               aria-pressed={isActive}
-              className={`bg-white rounded-xl p-3 sm:p-3.5 border text-left shadow-xs transition-all hover:shadow-sm active:scale-[0.99] min-w-0 ${mobileSpan} ${
-                isActive ? card.activeRing : card.accentBorder
+              className={`rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 border text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs active:scale-[0.98] min-w-0 cursor-pointer ${
+                isActive
+                  ? card.activeClass
+                  : "bg-white border-slate-200/75 hover:border-[#008080]/40"
               }`}
             >
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-[11px] font-semibold text-slate-500 truncate">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <span className="text-xs font-medium text-slate-500 truncate">
                   {card.label}
                 </span>
-                <span className={`p-1.5 rounded-lg shrink-0 ${card.iconBg}`}>
-                  {card.icon}
-                </span>
+                {card.icon}
               </div>
               {loading ? (
                 <div className="h-7 w-10 bg-slate-100 rounded animate-pulse" />
               ) : (
                 <p
-                  className={`text-xl sm:text-2xl font-bold tracking-tight leading-none ${card.valueColor}`}
+                  className={`text-2xl font-semibold tracking-tight tabular-nums leading-none ${card.valueColor}`}
                 >
                   {card.value}
                 </p>
@@ -134,12 +133,14 @@ export function PaymentSummaryCards({
       </div>
 
       {!loading && summary.semVencimento > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-white/80 border border-slate-200/75 text-xs text-slate-500">
           <span>
-            <strong className="text-slate-800">{summary.semVencimento}</strong>{" "}
+            <strong className="font-semibold text-slate-800">
+              {summary.semVencimento}
+            </strong>{" "}
             {summary.semVencimento === 1
-              ? "cliente está sem dia de pagamento definido e não entra nos indicadores acima."
-              : "clientes estão sem dia de pagamento definido e não entram nos indicadores acima."}
+              ? "cliente sem dia de pagamento definido."
+              : "clientes sem dia de pagamento definido."}
           </span>
           <button
             type="button"
@@ -148,10 +149,10 @@ export function PaymentSummaryCards({
                 activeFilter === "sem_vencimento" ? "todos" : "sem_vencimento"
               )
             }
-            className={`px-2.5 py-1 rounded-lg font-semibold transition-colors shrink-0 border ${
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors shrink-0 border cursor-pointer ${
               activeFilter === "sem_vencimento"
                 ? "bg-slate-800 text-white border-slate-800"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                : "bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100"
             }`}
           >
             {activeFilter === "sem_vencimento"

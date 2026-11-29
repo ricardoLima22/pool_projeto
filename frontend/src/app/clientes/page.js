@@ -213,18 +213,18 @@ export default function ListagemClientes() {
                     </div>
                 )}
 
-                <div className="space-y-3">
+                <div className="space-y-2.5 animate-fade-in">
                     {clientesFiltrados.map(cliente => (
                             <div
                                 key={cliente.id}
                                 onClick={() => router.push(`/clientes/${cliente.id}`)}
-                                className="w-full bg-white rounded-xl border border-slate-100 p-4 flex items-center justify-between hover:border-[#008080]/30 transition-colors text-left shadow-sm active:scale-[0.99] cursor-pointer"
+                                className="group w-full bg-white rounded-2xl border border-slate-200/75 px-4 py-3.5 flex items-center justify-between hover:border-[#008080]/40 hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200 text-left active:scale-[0.98] cursor-pointer"
                             >
-                                <div className="space-y-1 flex-1 min-w-0 pr-3">
-                                    <p className="font-bold text-slate-800 text-sm truncate">{cliente.name}</p>
-                                    <div className="flex items-center gap-1.5 mt-1">
+                                <div className="space-y-1.5 flex-1 min-w-0 pr-3">
+                                    <p className="font-semibold text-slate-900 text-sm sm:text-base truncate">{cliente.name}</p>
+                                    <div className="flex items-center gap-1.5">
                                         <p className="text-xs text-slate-500 flex items-center gap-1 truncate">
-                                            <svg className="h-3 w-3 text-red-500 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                            <svg className="h-3.5 w-3.5 text-slate-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                                             <span className="truncate">{cliente.address || 'Endereço não informado'}</span>
                                         </p>
                                         {cliente.address && (
@@ -234,26 +234,26 @@ export default function ListagemClientes() {
                                                     e.stopPropagation();
                                                     setGpsClient(cliente);
                                                 }}
-                                                className="shrink-0 flex items-center gap-1 text-[10px] font-semibold text-[#008080] bg-teal-50 hover:bg-teal-100 border border-teal-200/70 px-1.5 py-0.5 rounded-md transition-colors"
+                                                className="shrink-0 flex items-center gap-1 text-[10px] font-medium text-[#008080] bg-[#008080]/[0.06] hover:bg-[#008080]/10 border border-[#008080]/20 px-1.5 py-0.5 rounded-md transition-colors"
                                                 title="Abrir GPS"
                                             >
-                                                <Navigation className="h-2.5 w-2.5" />
+                                                <Navigation className="h-2.5 w-2.5" strokeWidth={1.75} />
                                                 GPS
                                             </button>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1">
-                                        <span className="text-[10px] font-bold text-slate-500 uppercase">
-                                            {cliente.pool_volume_m3} M³
+                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-[11px]">
+                                        <span className="font-medium text-slate-500 tabular-nums">
+                                            {cliente.pool_volume_m3} m³
                                         </span>
                                         {userRole !== 'funcionario' && cliente.price != null && (
-                                            <span className="text-[10px] font-bold text-emerald-600 uppercase">
+                                            <span className="font-semibold text-slate-800 tabular-nums">
                                                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cliente.price)}
                                             </span>
                                         )}
                                         {userRole !== 'funcionario' && cliente.dia_pagamento != null && (
-                                            <span className="text-[10px] font-bold text-amber-700 uppercase">
-                                                Venc.: dia {cliente.dia_pagamento}
+                                            <span className="font-medium text-slate-500 tabular-nums">
+                                                Venc. dia {cliente.dia_pagamento}
                                             </span>
                                         )}
                                         {(() => {
@@ -266,14 +266,14 @@ export default function ListagemClientes() {
                                                 : cliente.dia_limpeza;
 
                                             return diasFormatados ? (
-                                                <span className="text-[10px] font-bold text-[#008080] uppercase">
+                                                <span className="font-medium text-[#008080]">
                                                     Limpeza: {diasFormatados}
                                                 </span>
                                             ) : null;
                                         })()}
                                     </div>
                                 </div>
-                                <svg className="h-5 w-5 text-[#008080] shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                <svg className="h-4 w-4 text-slate-300 group-hover:text-[#008080] group-hover:translate-x-0.5 transition-all duration-200 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                             </div>
                         ))}
 

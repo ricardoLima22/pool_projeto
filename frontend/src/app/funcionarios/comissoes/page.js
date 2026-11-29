@@ -297,14 +297,14 @@ export default function ComissoesFuncionarios() {
             <div className="max-w-4xl mx-auto px-4 py-6 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-4">
 
                 {/* Summary Cards */}
-                <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 text-center">
-                        <p className="text-xs text-slate-500 mb-1">Faturamento total</p>
-                        <p className="text-base font-bold text-slate-800">{fmt(totalFaturamento)}</p>
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 animate-fade-in">
+                    <div className="bg-white rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 border border-slate-200/75 text-left min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <p className="text-xs font-medium text-slate-500 mb-2 truncate">Faturamento total</p>
+                        <p className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none text-slate-900 truncate">{fmt(totalFaturamento)}</p>
                     </div>
-                    <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 text-center">
-                        <p className="text-xs text-slate-500 mb-1">Funcionários</p>
-                        <p className="text-base font-bold text-slate-800">{totalFuncionarios}</p>
+                    <div className="bg-white rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 border border-slate-200/75 text-left min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#008080]/30 hover:shadow-xs">
+                        <p className="text-xs font-medium text-slate-500 mb-2 truncate">Funcionários</p>
+                        <p className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none text-slate-900">{totalFuncionarios}</p>
                     </div>
                 </div>
 

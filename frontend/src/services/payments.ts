@@ -383,16 +383,22 @@ export function buildBillingMessage(params: {
   status: PaymentStatus;
   dueDate: string | null;
   pixKey?: string;
+  amount?: number | null;
 }): string {
   const nome = params.customerName.trim() || "Cliente";
   const pix = (params.pixKey || "").trim();
   const dataVencimento = params.dueDate ? formatDateBR(params.dueDate) : "";
+  const formattedAmount =
+    params.amount != null && Number.isFinite(Number(params.amount)) && Number(params.amount) > 0
+      ? formatBRL(Number(params.amount)).replace(/\u00A0/g, " ")
+      : "";
+  const valorPart = formattedAmount ? ` no valor de ${formattedAmount}` : "";
 
   if (params.status === "vence_hoje") {
     const pixPart = pix
       ? ` Segue nossa chave Pix para facilitar: ${pix}.`
       : "";
-    return `Olá, ${nome}! Tudo bem? Passando para lembrar que hoje é o dia do pagamento da sua mensalidade.${pixPart} Obrigado!`;
+    return `Olá, ${nome}! Tudo bem? Passando para lembrar que hoje é o dia do pagamento da sua mensalidade${valorPart}.${pixPart} Obrigado!`;
   }
 
   if (params.status === "atrasado") {
@@ -400,20 +406,106 @@ export function buildBillingMessage(params: {
       ? ` com vencimento em ${dataVencimento}`
       : "";
     const pixPart = pix ? ` Segue nossa chave Pix: ${pix}.` : "";
-    return `Olá, ${nome}! Tudo bem? Identificamos que o pagamento${vencimentoPart} ainda não foi confirmado em nosso sistema. Caso já tenha realizado o pagamento, por favor, desconsidere esta mensagem.${pixPart} Obrigado!`;
+    return `Olá, ${nome}! Tudo bem? Identificamos que o pagamento${valorPart}${vencimentoPart} ainda não foi confirmado em nosso sistema. Caso já tenha realizado o pagamento, por favor, desconsidere esta mensagem.${pixPart} Obrigado!`;
   }
 
   if (params.status === "pendente" && dataVencimento) {
     const pixPart = pix
       ? ` Segue nossa chave Pix para facilitar: ${pix}.`
       : "";
-    return `Olá, ${nome}! Tudo bem? Passando para lembrar que o pagamento da sua mensalidade vence em ${dataVencimento}.${pixPart} Obrigado!`;
+    return `Olá, ${nome}! Tudo bem? Passando para lembrar que o pagamento da sua mensalidade${valorPart} vence em ${dataVencimento}.${pixPart} Obrigado!`;
   }
 
   const pixPart = pix
     ? ` Segue nossa chave Pix para facilitar: ${pix}.`
     : "";
-  return `Olá, ${nome}! Tudo bem? Passando para falar sobre o pagamento da sua mensalidade.${pixPart} Obrigado!`;
+  return `Olá, ${nome}! Tudo bem? Passando para falar sobre o pagamento da sua mensalidade${valorPart}.${pixPart} Obrigado!`;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Atualiza a mensagem de cobrança ao selecionar, alterar ou remover a chave Pix,
+ * substituindo a chave anterior no texto sem gerar duplicidade — inclusive quando
+ * o usuário já personalizou manualmente o texto.
+ */
+export function applyPixKeyToBillingMessage(params: {
+  currentMessage: string;
+  manuallyEdited: boolean;
+  previousPixKey: string;
+  nextPixKey: string;
+  customerName: string;
+  status: PaymentStatus;
+  dueDate: string | null;
+  amount?: number | null;
+}): string {
+  const prev = params.previousPixKey.trim();
+  const next = params.nextPixKey.trim();
+
+  if (!params.manuallyEdited) {
+    return buildBillingMessage({
+      customerName: params.customerName,
+      status: params.status,
+      dueDate: params.dueDate,
+      pixKey: next,
+      amount: params.amount,
+    });
+  }
+
+  if (prev === next) {
+    return params.currentMessage;
+  }
+
+  const current = params.currentMessage;
+
+  // Caso 1: Troca de uma chave Pix por outra -> substitui a anterior sem duplicar
+  if (prev && next) {
+    if (current.includes(prev)) {
+      return current.split(prev).join(next);
+    }
+    if (current.includes(next)) {
+      return current;
+    }
+  }
+
+  // Caso 2: Remoção da chave Pix (selecionou "Sem chave Pix")
+  if (prev && !next) {
+    const escapedPrev = escapeRegExp(prev);
+    const fullSentenceRegex = new RegExp(
+      `\\s*Segue nossa chave Pix(?: para facilitar)?:\\s*${escapedPrev}\\.?`,
+      "g"
+    );
+    let cleaned = current.replace(fullSentenceRegex, "");
+    if (cleaned === current && current.includes(prev)) {
+      cleaned = current.split(prev).join("");
+    }
+    return cleaned.replace(/\s{2,}/g, " ").trim();
+  }
+
+  // Caso 3: Inclusão de chave Pix em mensagem personalizada que ainda não continha chave
+  if (next) {
+    if (current.includes(next)) {
+      return current;
+    }
+    const pixSentence =
+      params.status === "atrasado"
+        ? `Segue nossa chave Pix: ${next}.`
+        : `Segue nossa chave Pix para facilitar: ${next}.`;
+
+    const trimmed = current.trimEnd();
+    const obrigadoMatch = trimmed.match(/(\s+Obrigado!?)$/i);
+    if (obrigadoMatch && obrigadoMatch.index !== undefined) {
+      const before = trimmed.slice(0, obrigadoMatch.index).trimEnd();
+      const suffix = obrigadoMatch[1].trimStart();
+      return `${before} ${pixSentence} ${suffix}`;
+    }
+
+    return trimmed ? `${trimmed} ${pixSentence}` : pixSentence;
+  }
+
+  return current;
 }
 
 // ─── View Model Builder, Indicators & Filtering ──────────────────────────────

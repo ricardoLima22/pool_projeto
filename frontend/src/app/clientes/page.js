@@ -14,7 +14,38 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu';
-import { Navigation, MoreVertical, Calendar, Package } from 'lucide-react';
+import { Navigation, MoreVertical, Calendar, Package, X } from 'lucide-react';
+
+const LEGACY_DAY_MATCHERS = [
+    { id: 1, pattern: /(?:^|[\s,;/|-])seg/ },
+    { id: 2, pattern: /(?:^|[\s,;/|-])ter/ },
+    { id: 3, pattern: /(?:^|[\s,;/|-])qua/ },
+    { id: 4, pattern: /(?:^|[\s,;/|-])qui/ },
+    { id: 5, pattern: /(?:^|[\s,;/|-])sex/ },
+    { id: 6, pattern: /(?:^|[\s,;/|-])sab/ },
+    { id: 0, pattern: /(?:^|[\s,;/|-])dom/ },
+];
+
+function getDiasRotaCliente(cliente) {
+    if (Array.isArray(cliente.customer_cleaning_days) && cliente.customer_cleaning_days.length > 0) {
+        return cliente.customer_cleaning_days
+            .map((d) => Number(d.dia_semana))
+            .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    }
+
+    if (typeof cliente.dia_limpeza === 'string' && cliente.dia_limpeza.trim() !== '') {
+        const normalizado = cliente.dia_limpeza
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+
+        return LEGACY_DAY_MATCHERS
+            .filter(({ pattern }) => pattern.test(normalizado))
+            .map(({ id }) => id);
+    }
+
+    return [];
+}
 
 export default function ListagemClientes() {
     const [clientes, setClientes] = useState([]);
@@ -24,6 +55,7 @@ export default function ListagemClientes() {
     const [gpsClient, setGpsClient] = useState(null);
     const [funcionarios, setFuncionarios] = useState([]);
     const [filtroFuncionario, setFiltroFuncionario] = useState('');
+    const [filtroDia, setFiltroDia] = useState('');
     const router = useRouter();
 
     useEffect(() => {
@@ -78,14 +110,30 @@ export default function ListagemClientes() {
         fetchClientes();
     }, []);
 
-    // Filtro de busca em tempo real + filtro por funcionário
+    // Filtro de busca em tempo real + filtro por funcionário + filtro por dia da rota
+    const temFiltroAtivo = busca.trim() !== '' || filtroFuncionario !== '' || filtroDia !== '';
+
     const clientesFiltrados = clientes.filter(c => {
-        const matchNome = c.name.toLowerCase().includes(busca.toLowerCase());
+        const matchNome = (c.name || '').toLowerCase().includes(busca.toLowerCase());
         const matchFuncionario =
             filtroFuncionario === '' ||
             (filtroFuncionario === '__sem_funcionario__' ? !c.funcionario_id : c.funcionario_id === filtroFuncionario);
-        return matchNome && matchFuncionario;
+
+        let matchDia = true;
+        if (filtroDia === '__sem_dia__') {
+            matchDia = getDiasRotaCliente(c).length === 0;
+        } else if (filtroDia !== '') {
+            matchDia = getDiasRotaCliente(c).includes(Number(filtroDia));
+        }
+
+        return matchNome && matchFuncionario && matchDia;
     });
+
+    const limparFiltros = () => {
+        setBusca('');
+        setFiltroFuncionario('');
+        setFiltroDia('');
+    };
 
     if (loading) {
         return <SplashScreen message="Carregando seus clientes..." />;
@@ -194,22 +242,62 @@ export default function ListagemClientes() {
                     />
                 </div>
 
-                {/* Filtro por funcionário — visível apenas para dono/admin */}
-                {userRole !== 'funcionario' && funcionarios.length > 0 && (
+                {/* Filtros: Funcionário (dono/admin) e Dia da rota */}
+                <div className={`grid grid-cols-1 gap-3 ${userRole !== 'funcionario' && funcionarios.length > 0 ? 'sm:grid-cols-2' : ''}`}>
+                    {userRole !== 'funcionario' && funcionarios.length > 0 && (
+                        <div className="relative">
+                            <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <select
+                                aria-label="Filtrar por funcionário"
+                                value={filtroFuncionario}
+                                onChange={(e) => setFiltroFuncionario(e.target.value)}
+                                className="w-full pl-9 pr-9 py-3 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#008080]/40 transition-colors shadow-sm appearance-none cursor-pointer"
+                            >
+                                <option value="">Todos os funcionários</option>
+                                <option value="__sem_funcionario__">Sem funcionário atribuído</option>
+                                {funcionarios.map(f => (
+                                    <option key={f.id} value={f.id}>{f.full_name}</option>
+                                ))}
+                            </select>
+                            <svg className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </div>
+                    )}
+
+                    {/* Combobox de filtro por dia da rota */}
                     <div className="relative">
-                        <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                         <select
-                            value={filtroFuncionario}
-                            onChange={(e) => setFiltroFuncionario(e.target.value)}
-                            className="w-full pl-9 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#008080]/40 transition-colors shadow-sm appearance-none cursor-pointer"
+                            aria-label="Filtrar por dia da rota"
+                            value={filtroDia}
+                            onChange={(e) => setFiltroDia(e.target.value)}
+                            className="w-full pl-9 pr-9 py-3 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#008080]/40 transition-colors shadow-sm appearance-none cursor-pointer"
                         >
-                            <option value="">Todos os funcionários</option>
-                            <option value="__sem_funcionario__">Sem funcionário atribuído</option>
-                            {funcionarios.map(f => (
-                                <option key={f.id} value={f.id}>{f.full_name}</option>
+                            <option value="">Todos os dias da rota</option>
+                            {DIAS_SEMANA.map((dia) => (
+                                <option key={dia.id} value={String(dia.id)}>
+                                    {dia.fullName}
+                                </option>
                             ))}
+                            <option value="__sem_dia__">Sem dia de rota definido</option>
                         </select>
                         <svg className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </div>
+                </div>
+
+                {temFiltroAtivo && (
+                    <div className="flex items-center justify-between px-1 text-xs">
+                        <span className="font-medium text-slate-500 tabular-nums">
+                            {clientesFiltrados.length}{' '}
+                            {clientesFiltrados.length === 1 ? 'cliente encontrado' : 'clientes encontrados'}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={limparFiltros}
+                            className="inline-flex items-center gap-1 font-semibold text-[#008080] hover:text-teal-800 transition-colors cursor-pointer"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                            Limpar filtros
+                        </button>
                     </div>
                 )}
 
@@ -258,7 +346,7 @@ export default function ListagemClientes() {
                                         )}
                                         {(() => {
                                             const diasFormatados = cliente.customer_cleaning_days && cliente.customer_cleaning_days.length > 0
-                                                ? cliente.customer_cleaning_days
+                                                ? [...cliente.customer_cleaning_days]
                                                     .sort((a,b) => (a.dia_semana === 0 ? 7 : a.dia_semana) - (b.dia_semana === 0 ? 7 : b.dia_semana))
                                                     .map(d => DIAS_SEMANA.find(ds => ds.id === d.dia_semana)?.label)
                                                     .filter(Boolean)
@@ -278,8 +366,21 @@ export default function ListagemClientes() {
                         ))}
 
                         {clientesFiltrados.length === 0 && (
-                            <div className="text-center py-10">
-                                <p className="text-slate-400 text-sm">Nenhum cliente encontrado.</p>
+                            <div className="text-center py-10 space-y-2">
+                                <p className="text-slate-400 text-sm">
+                                    {temFiltroAtivo
+                                        ? 'Nenhum cliente encontrado para os filtros selecionados.'
+                                        : 'Nenhum cliente encontrado.'}
+                                </p>
+                                {temFiltroAtivo && (
+                                    <button
+                                        type="button"
+                                        onClick={limparFiltros}
+                                        className="text-xs font-semibold text-[#008080] hover:text-teal-800 transition-colors cursor-pointer"
+                                    >
+                                        Limpar filtros
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>

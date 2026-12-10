@@ -4,12 +4,14 @@ export const ClientCard = ({
   name,
   address,
   phone,
+  cleaningDays,
   onClick,
   onGpsClick,
 }: {
   name: string;
   address: string;
   phone: string;
+  cleaningDays?: string;
   onClick?: () => void;
   onGpsClick?: (e: React.MouseEvent) => void;
 }) => (
@@ -37,6 +39,11 @@ export const ClientCard = ({
           </button>
         )}
       </div>
+      {cleaningDays && (
+        <p className="text-[11px] font-medium text-[#008080] mt-1 truncate">
+          Limpeza: {cleaningDays}
+        </p>
+      )}
     </div>
     <div className="flex items-center gap-2 shrink-0">
       <div className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground">

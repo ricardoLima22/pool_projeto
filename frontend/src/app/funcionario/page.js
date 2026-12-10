@@ -4,12 +4,19 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import { useWeather } from '../../hooks/useWeather';
-import { Droplets, LogOut, Users, AlertCircle, Thermometer, Camera, Calendar, TrendingUp, Package } from "lucide-react";
+import { Droplets, LogOut, Users, AlertCircle, Thermometer, Camera, Calendar, TrendingUp, Package, X } from "lucide-react";
 import SplashScreen from '../../components/SplashScreen';
 import { ChamadoCard } from '../../components/ChamadoCard';
 import { ClientCard } from '../../components/ClientCard';
 import GpsNavigationModal from '../../components/GpsNavigationModal';
-import { garantirAgendaMesEmpresa, getHojeStr, getLimitesDiaLocalISO } from '../../lib/scheduleGenerator';
+import {
+    DIAS_SEMANA,
+    filtrarClientePorDiaRota,
+    formatarDiasRotaCliente,
+    garantirAgendaMesEmpresa,
+    getHojeStr,
+    getLimitesDiaLocalISO
+} from '../../lib/scheduleGenerator';
 
 const StatCard = ({ icon, value, label, onClick }) => (
     <div
@@ -33,6 +40,7 @@ export default function EmployeeDashboard() {
     const [stats, setStats] = useState({ activeCustomers: 0, pendingTickets: 0, myCommissions: null });
     const [upcomingVisits, setUpcomingVisits] = useState([]);
     const [myCustomers, setMyCustomers] = useState([]);
+    const [filtroDia, setFiltroDia] = useState('');
     const [dataLoading, setDataLoading] = useState(true);
     const [gpsCustomer, setGpsCustomer] = useState(null);
 
@@ -90,9 +98,9 @@ export default function EmployeeDashboard() {
                 const { inicioISO: inicioHoje, fimISO: fimHoje } = getLimitesDiaLocalISO(agora);
 
                 const [myCustomersRes, allSchedulesRes, allCustomersRes, visitsTodayRes] = await Promise.all([
-                    // Clientes atribuídos a este funcionário
+                    // Clientes atribuídos a este funcionário (com dias de limpeza)
                     supabase.from('customers')
-                        .select('*')
+                        .select('*, customer_cleaning_days(dia_semana)')
                         .eq('company_id', companyId)
                         .eq('funcionario_id', profileId)
                         .order('name', { ascending: true }),
@@ -164,7 +172,7 @@ export default function EmployeeDashboard() {
                     myCommissions: formattedCommission
                 });
                 setUpcomingVisits(todayVisits);
-                setMyCustomers(assignedCustomers.slice(0, 4));
+                setMyCustomers(assignedCustomers);
             } catch (error) {
                 console.error("Erro ao buscar métricas do funcionário", error);
             } finally {
@@ -191,6 +199,9 @@ export default function EmployeeDashboard() {
         supabase.auth.signOut().catch(console.error);
         router.push('/login');
     };
+
+    const clientesFiltradosPorDia = myCustomers.filter((c) => filtrarClientePorDiaRota(c, filtroDia));
+    const clientesExibidos = filtroDia === '' ? clientesFiltradosPorDia.slice(0, 4) : clientesFiltradosPorDia;
 
     if (loading) {
         return <SplashScreen message="Carregando painel do funcionário..." />;
@@ -324,27 +335,81 @@ export default function EmployeeDashboard() {
 
                 {/* Clientes Section */}
                 <section className="mt-8 mb-8 animate-slide-up" style={{ animationDelay: "0.3s" }}>
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-3">
                         <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Meus Clientes</h2>
                         <span onClick={() => router.push('/clientes')} className="text-xs text-primary font-medium cursor-pointer hover:underline">Ver todos</span>
                     </div>
+
+                    {/* Combobox de filtro por dia da rota */}
+                    <div className="mb-3 space-y-2">
+                        <div className="relative">
+                            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                            <select
+                                aria-label="Filtrar meus clientes por dia da rota"
+                                value={filtroDia}
+                                onChange={(e) => setFiltroDia(e.target.value)}
+                                className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#008080]/40 transition-colors shadow-sm appearance-none cursor-pointer"
+                            >
+                                <option value="">Todos os dias da rota</option>
+                                {DIAS_SEMANA.map((dia) => (
+                                    <option key={dia.id} value={String(dia.id)}>
+                                        {dia.fullName}
+                                    </option>
+                                ))}
+                                <option value="__sem_dia__">Sem dia de rota definido</option>
+                            </select>
+                            <svg className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </div>
+
+                        {filtroDia !== '' && !dataLoading && (
+                            <div className="flex items-center justify-between px-1 text-xs">
+                                <span className="font-medium text-slate-500 tabular-nums">
+                                    {clientesFiltradosPorDia.length}{' '}
+                                    {clientesFiltradosPorDia.length === 1 ? 'cliente na rota' : 'clientes na rota'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setFiltroDia('')}
+                                    className="inline-flex items-center gap-1 font-semibold text-[#008080] hover:text-teal-800 transition-colors cursor-pointer"
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                    Limpar filtro
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
                     <div className="space-y-3">
                         {dataLoading ? (
                              <div className="bg-card h-20 rounded-xl border border-border animate-pulse"></div>
-                        ) : myCustomers.length > 0 ? (
-                            myCustomers.map((customer) => (
+                        ) : clientesExibidos.length > 0 ? (
+                            clientesExibidos.map((customer) => (
                                 <ClientCard 
                                     key={customer.id}
                                     name={customer.name} 
                                     address={customer.address || 'Sem endereço'} 
                                     phone={customer.whatsapp || 'Não informado'} 
+                                    cleaningDays={formatarDiasRotaCliente(customer)}
                                     onClick={() => router.push(`/clientes/${customer.id}`)}
                                     onGpsClick={() => setGpsCustomer(customer)}
                                 />
                             ))
                         ) : (
-                            <div className="bg-card rounded-xl p-6 text-center border border-border mt-4">
-                                <p className="text-muted-foreground font-medium text-sm">Nenhum cliente disponível no momento.</p>
+                            <div className="bg-card rounded-xl p-6 text-center border border-border mt-4 space-y-2">
+                                <p className="text-muted-foreground font-medium text-sm">
+                                    {filtroDia !== ''
+                                        ? 'Nenhum cliente encontrado para este dia da rota.'
+                                        : 'Nenhum cliente disponível no momento.'}
+                                </p>
+                                {filtroDia !== '' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setFiltroDia('')}
+                                        className="text-xs font-semibold text-[#008080] hover:text-teal-800 transition-colors cursor-pointer"
+                                    >
+                                        Limpar filtro
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>

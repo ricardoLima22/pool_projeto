@@ -13,6 +13,66 @@ export const DIAS_SEMANA = [
     { id: 0, label: 'Dom', fullName: 'Domingo' },
 ];
 
+const LEGACY_DAY_MATCHERS = [
+    { id: 1, pattern: /(?:^|[\s,;/|-])seg/ },
+    { id: 2, pattern: /(?:^|[\s,;/|-])ter/ },
+    { id: 3, pattern: /(?:^|[\s,;/|-])qua/ },
+    { id: 4, pattern: /(?:^|[\s,;/|-])qui/ },
+    { id: 5, pattern: /(?:^|[\s,;/|-])sex/ },
+    { id: 6, pattern: /(?:^|[\s,;/|-])sab/ },
+    { id: 0, pattern: /(?:^|[\s,;/|-])dom/ },
+];
+
+/**
+ * Extrai os dias da semana (0..6) cadastrados para um cliente,
+ * usando `customer_cleaning_days` com fallback para o campo legado `dia_limpeza`.
+ */
+export function getDiasRotaCliente(cliente) {
+    if (Array.isArray(cliente?.customer_cleaning_days) && cliente.customer_cleaning_days.length > 0) {
+        return cliente.customer_cleaning_days
+            .map((d) => Number(d.dia_semana))
+            .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    }
+
+    if (typeof cliente?.dia_limpeza === 'string' && cliente.dia_limpeza.trim() !== '') {
+        const normalizado = cliente.dia_limpeza
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+
+        return LEGACY_DAY_MATCHERS
+            .filter(({ pattern }) => pattern.test(normalizado))
+            .map(({ id }) => id);
+    }
+
+    return [];
+}
+
+/**
+ * Verifica se um cliente corresponde ao filtro de dia da rota selecionado
+ * ('' = todos, '__sem_dia__' = sem dia definido, '0'..'6' = dia específico).
+ */
+export function filtrarClientePorDiaRota(cliente, filtroDia) {
+    if (!filtroDia) return true;
+    const dias = getDiasRotaCliente(cliente);
+    if (filtroDia === '__sem_dia__') return dias.length === 0;
+    return dias.includes(Number(filtroDia));
+}
+
+/**
+ * Formata os dias de rota do cliente em ordem Segunda..Domingo (ex: "Seg, Qui").
+ */
+export function formatarDiasRotaCliente(cliente) {
+    if (Array.isArray(cliente?.customer_cleaning_days) && cliente.customer_cleaning_days.length > 0) {
+        return [...cliente.customer_cleaning_days]
+            .sort((a, b) => (a.dia_semana === 0 ? 7 : a.dia_semana) - (b.dia_semana === 0 ? 7 : b.dia_semana))
+            .map((d) => DIAS_SEMANA.find((ds) => ds.id === d.dia_semana)?.label)
+            .filter(Boolean)
+            .join(', ');
+    }
+    return cliente?.dia_limpeza || '';
+}
+
 /**
  * Retorna o dia da semana (0=Dom..6=Sab) para uma data "YYYY-MM-DD"
  * sem risco de drift de fuso horário.

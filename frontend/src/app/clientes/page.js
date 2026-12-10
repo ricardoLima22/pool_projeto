@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase'; // Caminho relativo corrigido
 import { useRouter } from 'next/navigation';
 import SplashScreen from '../../components/SplashScreen';
-import { DIAS_SEMANA } from '../../lib/scheduleGenerator';
+import { DIAS_SEMANA, filtrarClientePorDiaRota, formatarDiasRotaCliente } from '../../lib/scheduleGenerator';
 import GpsNavigationModal from '../../components/GpsNavigationModal';
 import PageHeader from '../../components/PageHeader';
 import {
@@ -15,37 +15,6 @@ import {
     DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu';
 import { Navigation, MoreVertical, Calendar, Package, X } from 'lucide-react';
-
-const LEGACY_DAY_MATCHERS = [
-    { id: 1, pattern: /(?:^|[\s,;/|-])seg/ },
-    { id: 2, pattern: /(?:^|[\s,;/|-])ter/ },
-    { id: 3, pattern: /(?:^|[\s,;/|-])qua/ },
-    { id: 4, pattern: /(?:^|[\s,;/|-])qui/ },
-    { id: 5, pattern: /(?:^|[\s,;/|-])sex/ },
-    { id: 6, pattern: /(?:^|[\s,;/|-])sab/ },
-    { id: 0, pattern: /(?:^|[\s,;/|-])dom/ },
-];
-
-function getDiasRotaCliente(cliente) {
-    if (Array.isArray(cliente.customer_cleaning_days) && cliente.customer_cleaning_days.length > 0) {
-        return cliente.customer_cleaning_days
-            .map((d) => Number(d.dia_semana))
-            .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
-    }
-
-    if (typeof cliente.dia_limpeza === 'string' && cliente.dia_limpeza.trim() !== '') {
-        const normalizado = cliente.dia_limpeza
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase();
-
-        return LEGACY_DAY_MATCHERS
-            .filter(({ pattern }) => pattern.test(normalizado))
-            .map(({ id }) => id);
-    }
-
-    return [];
-}
 
 export default function ListagemClientes() {
     const [clientes, setClientes] = useState([]);
@@ -119,12 +88,7 @@ export default function ListagemClientes() {
             filtroFuncionario === '' ||
             (filtroFuncionario === '__sem_funcionario__' ? !c.funcionario_id : c.funcionario_id === filtroFuncionario);
 
-        let matchDia = true;
-        if (filtroDia === '__sem_dia__') {
-            matchDia = getDiasRotaCliente(c).length === 0;
-        } else if (filtroDia !== '') {
-            matchDia = getDiasRotaCliente(c).includes(Number(filtroDia));
-        }
+        const matchDia = filtrarClientePorDiaRota(c, filtroDia);
 
         return matchNome && matchFuncionario && matchDia;
     });
@@ -345,13 +309,7 @@ export default function ListagemClientes() {
                                             </span>
                                         )}
                                         {(() => {
-                                            const diasFormatados = cliente.customer_cleaning_days && cliente.customer_cleaning_days.length > 0
-                                                ? [...cliente.customer_cleaning_days]
-                                                    .sort((a,b) => (a.dia_semana === 0 ? 7 : a.dia_semana) - (b.dia_semana === 0 ? 7 : b.dia_semana))
-                                                    .map(d => DIAS_SEMANA.find(ds => ds.id === d.dia_semana)?.label)
-                                                    .filter(Boolean)
-                                                    .join(', ')
-                                                : cliente.dia_limpeza;
+                                            const diasFormatados = formatarDiasRotaCliente(cliente);
 
                                             return diasFormatados ? (
                                                 <span className="font-medium text-[#008080]">

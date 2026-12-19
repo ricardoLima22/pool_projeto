@@ -75,10 +75,12 @@ export default function NotificationBell({
     pushSupported,
     pushPermission,
     pushSubscribed,
+    pushChecking,
     pushBusy,
     needsIOSInstall,
     vapidReady,
     refresh,
+    syncPush,
     enablePush,
     disablePush,
     markAsRead,
@@ -90,12 +92,13 @@ export default function NotificationBell({
   useEffect(() => {
     if (!open) return;
     refresh();
+    syncPush();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, refresh]);
+  }, [open, refresh, syncPush]);
 
   const handleOpenItem = async (item: NotificationRecord) => {
     if (!item.read_at) {
@@ -219,6 +222,11 @@ export default function NotificationBell({
                     Notificações bloqueadas neste navegador. Libere a permissão nas configurações do site para receber alertas Push.
                   </span>
                 </div>
+              ) : pushChecking ? (
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span className="h-2 w-2 rounded-full bg-teal-400 animate-pulse" />
+                  <span>Verificando status das notificações Push...</span>
+                </div>
               ) : pushSubscribed ? (
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
@@ -237,7 +245,7 @@ export default function NotificationBell({
               ) : (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-slate-600 leading-snug">
-                    Receba alertas no celular mesmo com o app fechado.
+                    Alertas no sininho já funcionam. Ative o Push para receber com o app fechado.
                   </span>
                   <button
                     type="button"

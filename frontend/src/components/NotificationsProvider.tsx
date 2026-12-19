@@ -14,16 +14,18 @@ import { supabase } from "@/lib/supabase";
 import {
   clearReadNotifications,
   deleteNotification,
+  ensurePushSubscriptionIfGranted,
   fetchNotifications,
   getCurrentPushSubscription,
   getVapidPublicKey,
   isIOSDevice,
+  isPushOptedOut,
   isPushSupported,
   isStandalonePWA,
   markAllNotificationsAsRead,
   markNotificationAsRead,
   registerNotificationServiceWorker,
-  savePushSubscriptionToServer,
+  setPushOptedOut,
   subscribeCurrentDeviceToPush,
   unsubscribeCurrentDeviceFromPush,
 } from "@/services/notifications";
@@ -36,10 +38,12 @@ type NotificationsContextValue = {
   pushSupported: boolean;
   pushPermission: NotificationPermission | "unsupported";
   pushSubscribed: boolean;
+  pushChecking: boolean;
   pushBusy: boolean;
   needsIOSInstall: boolean;
   vapidReady: boolean;
   refresh: () => Promise<void>;
+  syncPush: () => Promise<void>;
   enablePush: () => Promise<void>;
   disablePush: () => Promise<void>;
   markAsRead: (id: string) => Promise<void>;
@@ -68,6 +72,7 @@ export function NotificationsProvider({
     NotificationPermission | "unsupported"
   >("unsupported");
   const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushChecking, setPushChecking] = useState(true);
   const [pushBusy, setPushBusy] = useState(false);
   const [needsIOSInstall, setNeedsIOSInstall] = useState(false);
   const vapidReady = Boolean(getVapidPublicKey());
@@ -128,41 +133,59 @@ export function NotificationsProvider({
     }
   }, [userId]);
 
+  const syncPush = useCallback(async () => {
+    if (!userId || !isPushSupported()) {
+      setPushSubscribed(false);
+      setPushChecking(false);
+      return;
+    }
+
+    setPushChecking(true);
+    try {
+      const currentPerm = Notification.permission;
+      setPushPermission(currentPerm);
+
+      if (currentPerm === "granted" && !isPushOptedOut()) {
+        // Restaura/sincroniza automaticamente a inscrição sem exigir novo clique em "Ativar Push"
+        const synced = await ensurePushSubscriptionIfGranted();
+        setPushSubscribed(Boolean(synced));
+      } else {
+        await registerNotificationServiceWorker();
+        const existing = await getCurrentPushSubscription();
+        setPushSubscribed(
+          Boolean(existing && currentPerm === "granted" && !isPushOptedOut())
+        );
+      }
+    } finally {
+      setPushChecking(false);
+    }
+  }, [userId]);
+
   // Carrega notificações, registra SW e sincroniza subscription existente quando logado
   useEffect(() => {
     if (!userId) {
       setNotifications([]);
       setUnreadCount(0);
       setPushSubscribed(false);
+      setPushChecking(false);
       seenIdsRef.current.clear();
       return;
     }
 
     refresh();
+    syncPush();
 
-    let cancelled = false;
-    async function syncPushState() {
-      if (!isPushSupported()) return;
-      setPushPermission(Notification.permission);
-      await registerNotificationServiceWorker();
-      const existing = await getCurrentPushSubscription();
-      if (cancelled) return;
-
-      if (existing && Notification.permission === "granted") {
-        setPushSubscribed(true);
-        // Garante vínculo atualizado com o usuário logado atual (ex.: troca de conta no aparelho)
-        savePushSubscriptionToServer(existing).catch(() => {});
-      } else {
-        setPushSubscribed(false);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        syncPush();
       }
-    }
-
-    syncPushState();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
-      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [userId, refresh]);
+  }, [userId, refresh, syncPush]);
 
   // Supabase Realtime: recebe novas notificações, leituras e exclusões em tempo real
   useEffect(() => {
@@ -284,6 +307,7 @@ export function NotificationsProvider({
   const disablePush = useCallback(async () => {
     setPushBusy(true);
     try {
+      setPushOptedOut(true);
       await unsubscribeCurrentDeviceFromPush();
       setPushSubscribed(false);
       toast.success("Notificações Push desativadas neste aparelho.");
@@ -376,10 +400,12 @@ export function NotificationsProvider({
         pushSupported,
         pushPermission,
         pushSubscribed,
+        pushChecking,
         pushBusy,
         needsIOSInstall,
         vapidReady,
         refresh,
+        syncPush,
         enablePush,
         disablePush,
         markAsRead,

@@ -171,6 +171,30 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return outputArray;
 }
 
+const PUSH_OPT_OUT_STORAGE_KEY = "pureza_push_opted_out";
+
+export function isPushOptedOut(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(PUSH_OPT_OUT_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function setPushOptedOut(optedOut: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (optedOut) {
+      window.localStorage.setItem(PUSH_OPT_OUT_STORAGE_KEY, "true");
+    } else {
+      window.localStorage.removeItem(PUSH_OPT_OUT_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export async function registerNotificationServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
     return null;
@@ -187,15 +211,62 @@ export async function registerNotificationServiceWorker(): Promise<ServiceWorker
   }
 }
 
+async function getReadyServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | null> {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+    return null;
+  }
+  const registered = await registerNotificationServiceWorker();
+  try {
+    const ready = await Promise.race<ServiceWorkerRegistration | null>([
+      navigator.serviceWorker.ready,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+    ]);
+    return ready || registered;
+  } catch {
+    return registered;
+  }
+}
+
 export async function getCurrentPushSubscription(): Promise<PushSubscription | null> {
   if (!isPushSupported()) return null;
   try {
-    const reg =
-      (await navigator.serviceWorker.getRegistration("/")) ||
-      (await registerNotificationServiceWorker());
+    const reg = await getReadyServiceWorkerRegistration();
     if (!reg) return null;
     return await reg.pushManager.getSubscription();
   } catch {
+    return null;
+  }
+}
+
+/**
+ * Se o usuário já concedeu permissão de notificação neste navegador/aparelho
+ * e não desativou manualmente, garante que a inscrição Push esteja ativa
+ * e sincronizada no servidor (inclusive após sair e entrar novamente).
+ */
+export async function ensurePushSubscriptionIfGranted(): Promise<PushSubscription | null> {
+  if (!isPushSupported()) return null;
+  if (Notification.permission !== "granted") return null;
+  if (isPushOptedOut()) return null;
+
+  const vapidKey = getVapidPublicKey();
+  if (!vapidKey) return null;
+
+  try {
+    const readyReg = await getReadyServiceWorkerRegistration();
+    if (!readyReg) return null;
+
+    let subscription = await readyReg.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await readyReg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey),
+      });
+    }
+
+    await savePushSubscriptionToServer(subscription);
+    return subscription;
+  } catch (err) {
+    console.warn("[push] Não foi possível sincronizar inscrição automática:", err);
     return null;
   }
 }
@@ -271,6 +342,7 @@ export async function subscribeCurrentDeviceToPush(): Promise<PushSubscription> 
     });
   }
 
+  setPushOptedOut(false);
   await savePushSubscriptionToServer(subscription);
   return subscription;
 }

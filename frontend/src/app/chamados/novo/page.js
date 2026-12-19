@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import SplashScreen from '../../../components/SplashScreen';
 import { toast } from 'sonner';
 import PageHeader from '../../../components/PageHeader';
+import { triggerNotificationEvent } from '../../../services/notifications';
 
 export default function NovoChamado() {
     const router = useRouter();
@@ -147,6 +148,12 @@ export default function NovoChamado() {
             toast.error(`Erro do banco: ${error.message || JSON.stringify(error)}`);
             setSubmitting(false);
         } else {
+            // Dispara notificação In-App + Realtime + Web Push (best-effort, não interfere no WhatsApp)
+            await triggerNotificationEvent({
+                event: 'novo_chamado',
+                serviceRequestId: payload.id,
+            });
+
             if (companySession) {
                 try {
                     const clienteSelecionado = clientes.find(c => c.id === form.customer_id);

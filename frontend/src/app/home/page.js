@@ -7,6 +7,8 @@ import { useWeather } from '../../hooks/useWeather';
 import { Droplets, LogOut, Camera, Users, UserPlus, Package, PlusCircle, Calendar, MapPin, Clock, TrendingUp, Waves, Thermometer, Wallet, User, DollarSign, Navigation, CalendarCheck2 } from "lucide-react";
 import SplashScreen from '../../components/SplashScreen';
 import GpsNavigationModal from '../../components/GpsNavigationModal';
+import NotificationBell from '../../components/NotificationBell';
+import { unsubscribeCurrentDeviceFromPush } from '../../services/notifications';
 import { garantirAgendaMesEmpresa, getHojeStr, getLimitesDiaLocalISO } from '../../lib/scheduleGenerator';
 
 const StatCard = ({ icon, value, label, onClick }) => (
@@ -234,6 +236,7 @@ export default function Dashboard() {
     }, [router]);
 
     const handleLogout = async () => {
+        await unsubscribeCurrentDeviceFromPush().catch(() => {});
         localStorage.removeItem('company_id');
         localStorage.removeItem('role_id');
         localStorage.removeItem('user_role');
@@ -255,10 +258,13 @@ export default function Dashboard() {
                             <Droplets className="h-6 w-6 text-cyan-200" />
                             <span className="font-bold tracking-tight text-lg">Pureza Azul</span>
                         </div>
-                        <button onClick={handleLogout} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100 transition-opacity py-1 px-1.5 -mr-1.5">
-                            <LogOut className="h-4 w-4" />
-                            Sair
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <NotificationBell variant="light" />
+                            <button onClick={handleLogout} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100 transition-opacity py-1 px-1.5 -mr-1.5">
+                                <LogOut className="h-4 w-4" />
+                                Sair
+                            </button>
+                        </div>
                     </div>
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold animate-fade-in">{greeting}, {profile?.full_name?.split(' ')[0] || 'Usuário'}!</h1>

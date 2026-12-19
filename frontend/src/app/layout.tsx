@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { NotificationsProvider } from "@/components/NotificationsProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,7 +37,9 @@ export default function RootLayout({
   return (
     <html lang="pt-br" className={inter.variable}>
       <body className={`font-sans antialiased bg-background text-foreground`}>
-        {children}
+        <NotificationsProvider>
+          {children}
+        </NotificationsProvider>
         <Toaster
           position="top-center"
           richColors

@@ -1,0 +1,45 @@
+name: 4. Lembrete de Visitas Pendentes (08h, 13h, 18h Brasília)
+
+on:
+  schedule:
+    # 08:00, 13:00 e 18:00 no horário de Brasília (UTC-3 = 11:00, 16:00 e 21:00 UTC)
+    - cron: '0 11,16,21 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Forçar disparo mesmo fora do horário comercial (true/false)'
+        required: false
+        default: 'false'
+
+jobs:
+  notify_pending_visits:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Disparar verificação de visitas pendentes do dia
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FORCE_RUN: ${{ github.event.inputs.force || 'false' }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "ERRO: Configure os secrets APP_URL e CRON_SECRET no repositório GitHub."
+            exit 1
+          fi
+
+          BASE_URL="${APP_URL%/}"
+          BODY="{\"force\": ${FORCE_RUN}}"
+
+          HTTP_CODE=$(curl -sS -o response.json -w "%{http_code}" \
+            -X POST "${BASE_URL}/api/notifications/cron/pending-visits" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d "${BODY}")
+
+          echo "HTTP Status: ${HTTP_CODE}"
+          cat response.json
+          echo ""
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

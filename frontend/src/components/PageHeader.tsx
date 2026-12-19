@@ -3,6 +3,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import NotificationBell from '@/components/NotificationBell';
 
 interface PageHeaderProps {
   title: string;
@@ -12,6 +13,7 @@ interface PageHeaderProps {
   backButtonId?: string;
   actions?: React.ReactNode;
   maxWidthClass?: string;
+  showNotifications?: boolean;
 }
 
 export default function PageHeader({
@@ -22,6 +24,7 @@ export default function PageHeader({
   backButtonId,
   actions,
   maxWidthClass = 'max-w-4xl',
+  showNotifications = true,
 }: PageHeaderProps) {
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
@@ -53,9 +56,10 @@ export default function PageHeader({
           </div>
         </div>
 
-        {actions && (
+        {(actions || showNotifications) && (
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {actions}
+            {showNotifications && <NotificationBell variant="dark" />}
           </div>
         )}
       </div>

@@ -10,6 +10,7 @@ import { Camera, Sparkles, Minus, Plus, Send, AlertTriangle } from 'lucide-react
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../../components/ui/dialog';
 import { getHojeStr } from '../../../lib/scheduleGenerator';
+import { triggerNotificationEvent } from '../../../services/notifications';
 
 export default function NovaVisitaPage() {
     return (
@@ -268,7 +269,7 @@ function NovaVisita() {
         // Salva no banco de dados com a arquitetura definida
         // Gravado no Banco: Já que as fotos têm nomes limpos, os links no banco (photo_antes e photo_depois)
         // continuarão padronizados de forma mais inteligente. Ou seja, guardamos apenas o nome (ex: antes_RICARDO_10_03.png) 
-        const { error: visitError } = await supabase.from('visits').insert([{
+        const { data: insertedVisit, error: visitError } = await supabase.from('visits').insert([{
             customer_id: cliente.id,
             piscineiro_id: user?.id,
             ph_antes: phAntes ? parseFloat(phAntes) : null,
@@ -279,7 +280,7 @@ function NovaVisita() {
             photo_depois: nomeArquivoDepois || null,
             observacao: observacao || null,
             sent_to_whatsapp: true
-        }]);
+        }]).select('id').maybeSingle();
 
         if (visitError) {
             console.error("Erro ao salvar visita:", visitError);
@@ -287,6 +288,15 @@ function NovaVisita() {
             setEnviando(false);
             return;
         }
+
+        // Dispara notificação In-App + Realtime + Web Push (best-effort, sem alterar o WhatsApp)
+        await triggerNotificationEvent({
+            event: 'visita_concluida',
+            customerId: cliente.id,
+            visitId: insertedVisit?.id ?? null,
+            phAntes: phAntes || null,
+            phDepois: phDepois || null,
+        });
 
         // Se chegou aqui, a visita foi salva com sucesso
         // Marcar agendamento de hoje do cliente como concluído em cleaning_schedules

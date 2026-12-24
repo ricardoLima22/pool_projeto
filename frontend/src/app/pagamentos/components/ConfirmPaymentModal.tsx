@@ -18,6 +18,7 @@ type Props = {
     periodoReferencia: string;
     dataPagamento: string;
     observacao: string;
+    paymentId?: string | null;
   }) => Promise<void>;
 };
 
@@ -56,6 +57,7 @@ export function ConfirmPaymentModal({
         periodoReferencia: item.periodoReferencia,
         dataPagamento,
         observacao: observacao.trim(),
+        paymentId: item.pendingPayment?.id ?? null,
       });
     } catch (err) {
       setErrorMsg(
@@ -87,10 +89,16 @@ export function ConfirmPaymentModal({
                 id="confirm-payment-title"
                 className="font-bold text-slate-800 text-base leading-tight"
               >
-                Confirmar pagamento
+                {item.chargeType === "proporcional"
+                  ? "Confirmar 1ª cobrança inicial"
+                  : "Confirmar mensalidade"}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5 truncate">
-                {formatPeriodoLabel(item.periodoReferencia)}
+                {item.chargeType === "proporcional" &&
+                item.periodoInicio &&
+                item.periodoFim
+                  ? `Proporcional • ${formatDateBR(item.periodoInicio).slice(0, 5)} a ${formatDateBR(item.periodoFim)}`
+                  : formatPeriodoLabel(item.periodoReferencia)}
               </p>
             </div>
           </div>
@@ -125,12 +133,23 @@ export function ConfirmPaymentModal({
                 </strong>
               </span>
             )}
-            {item.customer.price != null && (
+            {item.chargeAmount != null && (
               <span>
-                Mensalidade:{" "}
+                {item.chargeType === "proporcional"
+                  ? "Valor inicial:"
+                  : "Mensalidade:"}{" "}
                 <strong className="text-slate-800">
-                  {formatBRL(item.customer.price)}
+                  {formatBRL(item.chargeAmount)}
                 </strong>
+              </span>
+            )}
+            {item.payoutDate && item.commissionValue > 0 && (
+              <span>
+                Comissão ({item.commissionPercent}%):{" "}
+                <strong className="text-slate-800">
+                  {formatBRL(item.commissionValue)}
+                </strong>{" "}
+                (repasse {formatDateBR(item.payoutDate)})
               </span>
             )}
           </div>

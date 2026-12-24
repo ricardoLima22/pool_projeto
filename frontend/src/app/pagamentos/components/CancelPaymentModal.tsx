@@ -100,15 +100,19 @@ export function CancelPaymentModal({ item, onClose, onConfirmCancel }: Props) {
             {item.customer.name}
           </p>
           <p>
-            Pagamento registrado em{" "}
+            {item.chargeType === "proporcional"
+              ? "1ª cobrança inicial (proporcional)"
+              : "Mensalidade"}{" "}
+            registrada em{" "}
             <strong className="text-slate-800">
               {formatDateBR(payment.data_pagamento)}
             </strong>{" "}
             para {formatPeriodoLabel(item.periodoReferencia)}.
           </p>
           <p className="text-slate-500 pt-1">
-            O registro não será apagado: ele ficará salvo como estornado no
-            histórico e o cliente voltará ao status correspondente ao vencimento.
+            {item.chargeType === "proporcional"
+              ? "O registro pago ficará salvo como estornado no histórico e a cobrança inicial voltará para pendente, sem afetar a mensalidade integral."
+              : "O registro não será apagado: ele ficará salvo como estornado no histórico e o cliente voltará ao status correspondente ao vencimento."}
           </p>
         </div>
 

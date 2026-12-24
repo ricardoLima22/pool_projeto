@@ -1,7 +1,8 @@
 export type NotificationType =
   | "novo_chamado"
   | "visita_concluida"
-  | "visitas_pendentes";
+  | "visitas_pendentes"
+  | "visita_prioritaria";
 
 export type NotificationRecord = {
   id: string;

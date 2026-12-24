@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import { useWeather } from '../../hooks/useWeather';
-import { Droplets, LogOut, Camera, Users, UserPlus, Package, PlusCircle, Calendar, MapPin, Clock, TrendingUp, Waves, Thermometer, Wallet, User, DollarSign, Navigation, CalendarCheck2, X } from "lucide-react";
+import { Droplets, LogOut, Camera, Users, UserPlus, Package, PlusCircle, Calendar, MapPin, Clock, TrendingUp, Waves, Thermometer, Wallet, User, DollarSign, Navigation, CalendarCheck2, X, AlertTriangle, Flag } from "lucide-react";
 import SplashScreen from '../../components/SplashScreen';
 import GpsNavigationModal from '../../components/GpsNavigationModal';
+import VisitPriorityModal from '../../components/VisitPriorityModal';
 import NotificationBell from '../../components/NotificationBell';
 import { unsubscribeCurrentDeviceFromPush } from '../../services/notifications';
+import { sortTodayVisits } from '../../services/visitPriority';
 import {
     DIAS_SEMANA,
     filtrarClientePorDiaRota,
@@ -39,15 +41,41 @@ const QuickCard = ({ icon, title, subtitle, onClick }) => (
     </button>
 );
 
-const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningDays, onClick, onGpsClick }) => {
+const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningDays, isPriority, priorityNote, onClick, onGpsClick, onPriorityClick }) => {
     const isCompleted = ["concluido", "concluído", "confirmada", "em_execucao"].includes(status?.toLowerCase());
+    const showPriorityHighlight = Boolean(isPriority && !isCompleted);
+
     return (
-        <div onClick={onClick} className="w-full text-left bg-white rounded-xl p-3.5 sm:p-4 shadow-sm border border-slate-100 flex items-center gap-3 sm:gap-4 hover:shadow-md hover:border-blue-200 transition-all cursor-pointer group">
-            <div className="bg-cyan-50 rounded-full p-2.5 sm:p-3 border border-cyan-100 shrink-0">
-                <Waves className="h-5 w-5 text-cyan-600" />
+        <div
+            onClick={onClick}
+            className={`w-full text-left rounded-xl p-3.5 sm:p-4 shadow-sm border flex items-center gap-3 sm:gap-4 hover:shadow-md transition-all cursor-pointer group ${
+                showPriorityHighlight
+                    ? 'bg-rose-50/40 border-rose-300 ring-1 ring-rose-200/70 hover:border-rose-400'
+                    : 'bg-white border-slate-100 hover:border-blue-200'
+            }`}
+        >
+            <div
+                className={`rounded-full p-2.5 sm:p-3 border shrink-0 ${
+                    showPriorityHighlight
+                        ? 'bg-rose-100 border-rose-200'
+                        : 'bg-cyan-50 border-cyan-100'
+                }`}
+            >
+                {showPriorityHighlight ? (
+                    <AlertTriangle className="h-5 w-5 text-rose-600" />
+                ) : (
+                    <Waves className="h-5 w-5 text-cyan-600" />
+                )}
             </div>
             <div className="flex-1 min-w-0">
-                <p className="font-bold text-sm sm:text-base text-slate-800 truncate">{name}</p>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="font-bold text-sm sm:text-base text-slate-800 truncate">{name}</p>
+                    {showPriorityHighlight && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-200 shrink-0">
+                            Prioridade
+                        </span>
+                    )}
+                </div>
                 <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-w-0">
                     <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
                     <span className="truncate">{address || 'Endereço não cadastrado'}</span>
@@ -72,13 +100,19 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningD
                         <span className="truncate">{funcionarioName}</span>
                     </div>
                 )}
+                {showPriorityHighlight && priorityNote && (
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700 bg-white/90 border border-rose-200/80 rounded-lg px-2 py-1 max-w-full">
+                        <AlertTriangle className="h-3 w-3 shrink-0 text-rose-500" />
+                        <span className="truncate" title={priorityNote}>{priorityNote}</span>
+                    </div>
+                )}
                 {cleaningDays && (
                     <p className="text-[11px] font-medium text-[#008080] mt-1 truncate">
                         Limpeza: {cleaningDays}
                     </p>
                 )}
             </div>
-            {(time || status) && (
+            {(time || status || (onPriorityClick && !isCompleted)) && (
                 <div className="text-right shrink-0 flex flex-col justify-between items-end gap-1.5">
                     {time && (
                         <div className="flex items-center gap-1 text-xs font-semibold text-slate-700">
@@ -91,6 +125,24 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningD
                             {isCompleted ? 'Concluído' : 'Pendente'}
                         </span>
                     )}
+                    {onPriorityClick && !isCompleted && (
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onPriorityClick(e);
+                            }}
+                            title={showPriorityHighlight ? 'Editar ou remover prioridade' : 'Marcar como prioridade'}
+                            className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold whitespace-nowrap px-2 sm:px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                                showPriorityHighlight
+                                    ? 'bg-rose-600 text-white border-rose-600 hover:bg-rose-700 shadow-xs'
+                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'
+                            }`}
+                        >
+                            <Flag className="h-3 w-3" />
+                            {showPriorityHighlight ? 'Prioritária' : 'Priorizar'}
+                        </button>
+                    )}
                 </div>
             )}
         </div>
@@ -101,6 +153,7 @@ export default function Dashboard() {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [gpsCustomer, setGpsCustomer] = useState(null);
+    const [priorityModalVisit, setPriorityModalVisit] = useState(null);
     const router = useRouter();
 
     // Métricas reais do Supabase
@@ -227,6 +280,7 @@ export default function Dashboard() {
                     return {
                         ...visit,
                         customers: cust || visit.customers,
+                        assignedEmployeeId: assignedId || null,
                         funcionarioName,
                         status: resolvedStatus
                     };
@@ -239,7 +293,7 @@ export default function Dashboard() {
                 });
                 setEmployeeMap(employeeMapObj);
                 setAllCustomers(companyCustomers);
-                setUpcomingVisits(visitsWithFunc);
+                setUpcomingVisits(sortTodayVisits(visitsWithFunc));
             } catch (error) {
                 console.error("Erro ao buscar métricas", error);
             } finally {
@@ -267,6 +321,24 @@ export default function Dashboard() {
         router.push('/login');
     };
 
+    const handlePrioritySaved = (updatedSchedule) => {
+        setUpcomingVisits((prev) =>
+            sortTodayVisits(
+                prev.map((v) =>
+                    v.id === updatedSchedule.id
+                        ? {
+                              ...v,
+                              is_priority: updatedSchedule.is_priority,
+                              priority_note: updatedSchedule.priority_note,
+                              priority_set_at: updatedSchedule.priority_set_at,
+                              priority_set_by: updatedSchedule.priority_set_by,
+                          }
+                        : v
+                )
+            )
+        );
+    };
+
     const diaSemanaHoje = new Date().getDay();
     const exibindoHoje = filtroDia === '' || (filtroDia !== '__sem_dia__' && Number(filtroDia) === diaSemanaHoje);
     const diaSelecionadoInfo = DIAS_SEMANA.find((d) => String(d.id) === filtroDia);
@@ -282,6 +354,9 @@ export default function Dashboard() {
         : allCustomers.filter((cust) => filtrarClientePorDiaRota(cust, filtroDia));
 
     const totalExibido = exibindoHoje ? upcomingVisits.length : clientesRotaFiltrados.length;
+    const priorityPendingCount = exibindoHoje
+        ? upcomingVisits.filter((v) => v.is_priority && v.status === 'pendente').length
+        : 0;
 
     if (loading) {
         return <SplashScreen message="Carregando painel..." />;
@@ -389,7 +464,16 @@ export default function Dashboard() {
 
                     {/* Upcoming Visits / Route by Day */}
                     <section className="mb-8 animate-slide-up" style={{ animationDelay: "0.4s" }}>
-                        <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">{tituloSecaoVisitas}</h2>
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{tituloSecaoVisitas}</h2>
+                            {priorityPendingCount > 0 && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
+                                    <AlertTriangle className="h-3 w-3" />
+                                    {priorityPendingCount}{' '}
+                                    {priorityPendingCount === 1 ? 'prioridade' : 'prioridades'}
+                                </span>
+                            )}
+                        </div>
 
                         {/* Combobox de filtro por dia da rota */}
                         <div className="mb-3 space-y-2">
@@ -447,10 +531,20 @@ export default function Dashboard() {
                                                 address={visit.customers?.address || ''}
                                                 funcionarioName={visit.funcionarioName}
                                                 status={visit.status}
+                                                isPriority={Boolean(visit.is_priority)}
+                                                priorityNote={visit.priority_note}
                                                 onClick={() => router.push(`/visita/nova?clienteId=${visit.customer_id}`)}
                                                 onGpsClick={() => setGpsCustomer({
                                                     name: visit.customers?.name,
                                                     address: visit.customers?.address
+                                                })}
+                                                onPriorityClick={() => setPriorityModalVisit({
+                                                    id: visit.id,
+                                                    customerName: visit.customers?.name || 'Cliente Desconhecido',
+                                                    funcionarioName: visit.funcionarioName,
+                                                    hasAssignedEmployee: Boolean(visit.assignedEmployeeId),
+                                                    isPriority: Boolean(visit.is_priority),
+                                                    priorityNote: visit.priority_note || '',
                                                 })}
                                             />
                                         );
@@ -519,6 +613,13 @@ export default function Dashboard() {
                 onClose={() => setGpsCustomer(null)}
                 address={gpsCustomer?.address}
                 clientName={gpsCustomer?.name}
+            />
+
+            <VisitPriorityModal
+                isOpen={!!priorityModalVisit}
+                onClose={() => setPriorityModalVisit(null)}
+                visit={priorityModalVisit}
+                onSaved={handlePrioritySaved}
             />
         </div>
     );

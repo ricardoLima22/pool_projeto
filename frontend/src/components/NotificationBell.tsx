@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Bell,
   BellOff,
   BellRing,
@@ -47,6 +48,11 @@ function getNotificationIcon(type: NotificationType) {
       return {
         icon: <CheckCircle2 className="h-4 w-4 text-emerald-600" />,
         bg: "bg-emerald-50 border-emerald-200/70",
+      };
+    case "visita_prioritaria":
+      return {
+        icon: <AlertTriangle className="h-4 w-4 text-rose-600" />,
+        bg: "bg-rose-50 border-rose-200/80",
       };
     case "visitas_pendentes":
     default:
@@ -276,7 +282,7 @@ export default function NotificationBell({
                     Nenhuma notificação por enquanto
                   </p>
                   <p className="text-xs text-slate-400 mt-1">
-                    Novos chamados, visitas concluídas e lembretes de piscinas pendentes aparecerão aqui.
+                    Prioridades, novos chamados, visitas concluídas e lembretes de piscinas pendentes aparecerão aqui.
                   </p>
                 </div>
               ) : (

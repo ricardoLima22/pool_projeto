@@ -29,6 +29,8 @@ type Props = {
     customerId: string;
     periodoReferencia: string;
     mensagemTexto: string;
+    paymentId?: string | null;
+    tipoCobranca?: "proporcional" | "mensalidade";
   }) => Promise<void>;
 };
 
@@ -58,7 +60,10 @@ export function WhatsAppBillingModal({
       status: item.status,
       dueDate: item.dueDate,
       pixKey: "",
-      amount: item.customer.price,
+      amount: item.chargeAmount,
+      chargeType: item.chargeType,
+      periodoInicio: item.periodoInicio,
+      periodoFim: item.periodoFim,
     })
   );
   const [manuallyEdited, setManuallyEdited] = useState(false);
@@ -130,7 +135,10 @@ export function WhatsAppBillingModal({
         customerName: item.customer.name,
         status: item.status,
         dueDate: item.dueDate,
-        amount: item.customer.price,
+        amount: item.chargeAmount,
+        chargeType: item.chargeType,
+        periodoInicio: item.periodoInicio,
+        periodoFim: item.periodoFim,
       })
     );
   };
@@ -188,7 +196,10 @@ export function WhatsAppBillingModal({
         status: item.status,
         dueDate: item.dueDate,
         pixKey: selectedPixRecord?.pix_key ?? "",
-        amount: item.customer.price,
+        amount: item.chargeAmount,
+        chargeType: item.chargeType,
+        periodoInicio: item.periodoInicio,
+        periodoFim: item.periodoFim,
       })
     );
   };
@@ -204,6 +215,8 @@ export function WhatsAppBillingModal({
         customerId: item.customer.id,
         periodoReferencia: item.periodoReferencia,
         mensagemTexto: message.trim(),
+        paymentId: item.pendingPayment?.id ?? item.activePayment?.id ?? null,
+        tipoCobranca: item.chargeType,
       });
     } catch (err) {
       setErrorMsg(

@@ -76,6 +76,11 @@ export function PaymentClientCard({
 }: Props) {
   const {
     customer,
+    chargeType,
+    chargeAmount,
+    periodoInicio,
+    periodoFim,
+    diasProporcionais,
     status,
     dueDate,
     dueDayAdjusted,
@@ -83,10 +88,14 @@ export function PaymentClientCard({
     cancelledPayments,
     lastWhatsAppLog,
     phoneValidation,
+    commissionPercent,
+    commissionValue,
+    payoutDate,
   } = item;
 
   const cfg = STATUS_CONFIG[status];
-  const monthlyPrice = formatBRL(customer.price);
+  const isProportional = chargeType === "proporcional";
+  const formattedAmount = formatBRL(chargeAmount);
 
   return (
     <article
@@ -95,10 +104,19 @@ export function PaymentClientCard({
       {/* Topo do card: Nome + Status */}
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
             <h3 className="font-bold text-slate-800 text-sm sm:text-base truncate">
               {customer.name}
             </h3>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ${
+                isProportional
+                  ? "bg-teal-50 text-[#008080] border-teal-200"
+                  : "bg-slate-50 text-slate-600 border-slate-200"
+              }`}
+            >
+              {isProportional ? "1ª Cobrança (Valor Inicial)" : "Mensalidade"}
+            </span>
             <Link
               href={`/clientes/${customer.id}`}
               title="Abrir cadastro do cliente"
@@ -109,11 +127,25 @@ export function PaymentClientCard({
             </Link>
           </div>
 
-          {/* Linha de vencimento + valor mensalidade (se existente) */}
+          {/* Linha de período/vencimento + valor da cobrança */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              {dueDate ? (
+              {isProportional && periodoInicio && periodoFim ? (
+                <span>
+                  Período:{" "}
+                  <strong className="text-slate-800">
+                    {formatDateBR(periodoInicio).slice(0, 5)} a{" "}
+                    {formatDateBR(periodoFim)}
+                  </strong>
+                  {diasProporcionais ? (
+                    <span className="text-slate-400 ml-1">
+                      ({diasProporcionais}{" "}
+                      {diasProporcionais === 1 ? "dia" : "dias"})
+                    </span>
+                  ) : null}
+                </span>
+              ) : dueDate ? (
                 <span>
                   Vencimento:{" "}
                   <strong className="text-slate-800">
@@ -132,12 +164,42 @@ export function PaymentClientCard({
               )}
             </span>
 
-            {monthlyPrice && (
-              <span className="font-semibold text-slate-700 bg-slate-100/80 px-2 py-0.5 rounded-md text-[11px]">
-                {monthlyPrice}
+            {formattedAmount && (
+              <span
+                className={`font-semibold px-2 py-0.5 rounded-md text-[11px] ${
+                  isProportional
+                    ? "text-[#008080] bg-teal-50 border border-teal-200/70"
+                    : "text-slate-700 bg-slate-100/80"
+                }`}
+              >
+                {formattedAmount}
               </span>
             )}
           </div>
+
+          {/* Linha discreta de comissão e repasse previsto */}
+          {commissionPercent > 0 && commissionValue > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-slate-500">
+              <span>
+                Comissão{" "}
+                {customer.funcionario_nome
+                  ? `${customer.funcionario_nome.split(" ")[0]} `
+                  : ""}
+                ({commissionPercent}%):{" "}
+                <strong className="text-slate-700">
+                  {formatBRL(commissionValue)}
+                </strong>
+              </span>
+              {payoutDate && (
+                <span>
+                  • Repasse:{" "}
+                  <strong className="text-slate-700">
+                    {formatDateBR(payoutDate)}
+                  </strong>
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Badge de status (cor + texto + ícone) */}

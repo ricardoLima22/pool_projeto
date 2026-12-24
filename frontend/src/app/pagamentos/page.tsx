@@ -19,6 +19,7 @@ import {
   getBrazilTodayString,
   MONTH_NAMES_PT,
   MonthlyPaymentsResponse,
+  PaymentChargeTypeFilter,
   PaymentSortOrder,
   PaymentStatusFilter,
   sendPaymentWhatsApp,
@@ -62,6 +63,8 @@ export default function ControlePagamentosPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<PaymentStatusFilter>("todos");
+  const [chargeTypeFilter, setChargeTypeFilter] =
+    useState<PaymentChargeTypeFilter>("todos");
   const [sortOrder, setSortOrder] =
     useState<PaymentSortOrder>("vencimento_asc");
 
@@ -194,9 +197,10 @@ export default function ControlePagamentosPage() {
       filterAndSortPaymentItems(allItems, {
         search,
         statusFilter,
+        chargeTypeFilter,
         sortOrder,
       }),
-    [allItems, search, statusFilter, sortOrder]
+    [allItems, search, statusFilter, chargeTypeFilter, sortOrder]
   );
 
   // ── Handlers de período ────────────────────────────────────────────────────
@@ -218,6 +222,7 @@ export default function ControlePagamentosPage() {
     periodoReferencia: string;
     dataPagamento: string;
     observacao: string;
+    paymentId?: string | null;
   }) => {
     await confirmCustomerPayment(params);
     setConfirmTarget(null);
@@ -239,6 +244,8 @@ export default function ControlePagamentosPage() {
     customerId: string;
     periodoReferencia: string;
     mensagemTexto: string;
+    paymentId?: string | null;
+    tipoCobranca?: "proporcional" | "mensalidade";
   }) => {
     const targetCustomer =
       whatsappTarget?.customer ??
@@ -252,6 +259,8 @@ export default function ControlePagamentosPage() {
       periodoReferencia: params.periodoReferencia,
       mensagemTexto: params.mensagemTexto,
       sessionId: payload?.whatsappSession ?? null,
+      paymentId: params.paymentId ?? null,
+      tipoCobranca: params.tipoCobranca,
     });
     setWhatsappTarget(null);
     toast.success(result.message);
@@ -391,7 +400,7 @@ export default function ControlePagamentosPage() {
           aria-label="Pesquisar e filtrar clientes"
           className="grid grid-cols-1 sm:grid-cols-12 gap-2.5"
         >
-          <div className="relative sm:col-span-6">
+          <div className="relative sm:col-span-4">
             <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -419,6 +428,21 @@ export default function ControlePagamentosPage() {
               <option value="pendente">Pendentes</option>
               <option value="pago">Pagos</option>
               <option value="sem_vencimento">Sem dia definido</option>
+            </select>
+          </div>
+
+          <div className="relative sm:col-span-2">
+            <select
+              value={chargeTypeFilter}
+              onChange={(e) =>
+                setChargeTypeFilter(e.target.value as PaymentChargeTypeFilter)
+              }
+              aria-label="Filtrar por tipo de cobrança"
+              className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#008080] shadow-xs cursor-pointer"
+            >
+              <option value="todos">Todos os tipos</option>
+              <option value="proporcional">Valor Inicial</option>
+              <option value="mensalidade">Mensalidades</option>
             </select>
           </div>
 
@@ -461,7 +485,7 @@ export default function ControlePagamentosPage() {
           ) : filteredItems.length > 0 ? (
             filteredItems.map((item) => (
               <PaymentClientCard
-                key={item.customer.id}
+                key={item.itemKey}
                 item={item}
                 onConfirmClick={setConfirmTarget}
                 onCancelClick={setCancelTarget}
@@ -478,12 +502,13 @@ export default function ControlePagamentosPage() {
                   ? "Tente limpar a busca ou alterar o filtro de status."
                   : "Cadastre clientes para acompanhar seus pagamentos mensais."}
               </p>
-              {(search || statusFilter !== "todos") && (
+              {(search || statusFilter !== "todos" || chargeTypeFilter !== "todos") && (
                 <button
                   type="button"
                   onClick={() => {
                     setSearch("");
                     setStatusFilter("todos");
+                    setChargeTypeFilter("todos");
                   }}
                   className="mt-3 px-4 py-2 rounded-xl text-xs font-semibold text-[#008080] bg-teal-50 border border-teal-200 hover:bg-teal-100/70 transition-colors"
                 >
@@ -498,7 +523,7 @@ export default function ControlePagamentosPage() {
       {/* Modal: Confirmação manual */}
       {confirmTarget && (
         <ConfirmPaymentModal
-          key={`confirm-${confirmTarget.customer.id}-${confirmTarget.periodoReferencia}`}
+          key={`confirm-${confirmTarget.itemKey}`}
           item={confirmTarget}
           defaultDate={payload?.today || getBrazilTodayString()}
           onClose={() => setConfirmTarget(null)}
@@ -509,7 +534,7 @@ export default function ControlePagamentosPage() {
       {/* Modal: Estorno / Cancelamento */}
       {cancelTarget && (
         <CancelPaymentModal
-          key={`cancel-${cancelTarget.activePayment?.id || cancelTarget.customer.id}`}
+          key={`cancel-${cancelTarget.activePayment?.id || cancelTarget.itemKey}`}
           item={cancelTarget}
           onClose={() => setCancelTarget(null)}
           onConfirmCancel={handleCancelPayment}
@@ -519,7 +544,7 @@ export default function ControlePagamentosPage() {
       {/* Modal: Envio de cobrança via WhatsApp */}
       {whatsappTarget && (
         <WhatsAppBillingModal
-          key={`whatsapp-${whatsappTarget.customer.id}-${whatsappTarget.periodoReferencia}`}
+          key={`whatsapp-${whatsappTarget.itemKey}`}
           item={whatsappTarget}
           companyId={companyId}
           hasWhatsappSession={Boolean(payload?.hasWhatsappSession)}

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { resolveCustomerCommissionPercent } from "@/lib/billingEngine";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -857,6 +858,7 @@ export async function getCategoryTotals(
 type CustomerCommissionRow = {
   funcionario_id: string | null;
   pool_size: string | null;
+  comissao_percentual?: number | string | null;
   price: number | string | null;
   profiles?:
     | {
@@ -877,28 +879,27 @@ function extractAssignedRoleName(row: CustomerCommissionRow): string {
 
 export function calculateCommissionForCustomer(
   price: number | string | null | undefined,
-  poolSize: string | null | undefined
+  poolSize: string | null | undefined,
+  comissaoPercentual?: number | string | null
 ): number {
   const priceCents = toCents(price);
   if (priceCents <= 0) return 0;
-  if (poolSize === "Normal") {
-    return fromCents(Math.round(priceCents * COMMISSION_RATE_NORMAL));
-  }
-  if (poolSize === "Grande") {
-    return fromCents(Math.round(priceCents * COMMISSION_RATE_GRANDE));
-  }
-  return 0;
+  const pct = resolveCustomerCommissionPercent({
+    comissaoPercentual,
+    poolSize,
+  });
+  if (pct <= 0) return 0;
+  return fromCents(Math.round((priceCents * pct) / 100));
 }
 
 export async function getTotalCommissions(companyId: string): Promise<number> {
   const { data: clientes, error } = await supabase
     .from("customers")
     .select(
-      "funcionario_id, pool_size, price, profiles!customers_funcionario_id_fkey(roles(name))"
+      "funcionario_id, pool_size, comissao_percentual, price, profiles!customers_funcionario_id_fkey(roles(name))"
     )
     .eq("company_id", companyId)
-    .not("funcionario_id", "is", null)
-    .not("pool_size", "is", null);
+    .not("funcionario_id", "is", null);
 
   if (error) throw error;
 
@@ -910,10 +911,12 @@ export async function getTotalCommissions(companyId: string): Promise<number> {
     const priceCents = toCents(row.price);
     if (priceCents <= 0) continue;
 
-    if (row.pool_size === "Normal") {
-      totalCents += Math.round(priceCents * COMMISSION_RATE_NORMAL);
-    } else if (row.pool_size === "Grande") {
-      totalCents += Math.round(priceCents * COMMISSION_RATE_GRANDE);
+    const pct = resolveCustomerCommissionPercent({
+      comissaoPercentual: row.comissao_percentual,
+      poolSize: row.pool_size,
+    });
+    if (pct > 0) {
+      totalCents += Math.round((priceCents * pct) / 100);
     }
   }
 

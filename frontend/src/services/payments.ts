@@ -1,4 +1,13 @@
 import { supabase } from "@/lib/supabase";
+import {
+  BillingChargeType,
+  calculateCommissionSplit,
+  calculatePayoutDate,
+  formatDateDayMonthBR,
+  isMonthlyApplicableForPeriod,
+  PayoutRecordStatus,
+  resolveCustomerCommissionPercent,
+} from "@/lib/billingEngine";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -33,6 +42,8 @@ export type PaymentStatus =
 
 export type PaymentStatusFilter = "todos" | PaymentStatus;
 
+export type PaymentChargeTypeFilter = "todos" | BillingChargeType;
+
 export type PaymentSortOrder = "vencimento_asc" | "vencimento_desc" | "nome_asc";
 
 export type CustomerPaymentRecord = {
@@ -40,10 +51,26 @@ export type CustomerPaymentRecord = {
   company_id: string;
   customer_id: string;
   periodo_referencia: string;
-  status: "confirmado" | "cancelado";
-  data_pagamento: string; // YYYY-MM-DD
+  tipo_cobranca: BillingChargeType;
+  data_vencimento: string | null;
+  periodo_inicio: string | null;
+  periodo_fim: string | null;
+  dias_proporcionais: number | null;
+  status: "pendente" | "confirmado" | "cancelado";
+  data_pagamento: string | null; // YYYY-MM-DD (obrigatório quando confirmado)
   valor_referencia: number | null;
   observacao: string | null;
+  funcionario_id: string | null;
+  funcionario_nome?: string | null;
+  comissao_percentual: number | null;
+  comissao_valor: number | null;
+  valor_empresa: number | null;
+  data_repasse_prevista: string | null;
+  status_repasse: PayoutRecordStatus;
+  repassado_em: string | null;
+  repassado_por: string | null;
+  repassado_por_nome?: string | null;
+  repasse_observacao: string | null;
   confirmado_por: string | null;
   confirmado_por_nome?: string | null;
   cancelado_por: string | null;
@@ -58,6 +85,8 @@ export type PaymentWhatsAppLog = {
   id: string;
   customer_id: string;
   periodo_referencia: string;
+  payment_id?: string | null;
+  tipo_cobranca?: BillingChargeType | null;
   telefone_destino: string;
   status_envio: "disparado" | "erro";
   erro_detalhe: string | null;
@@ -71,23 +100,44 @@ export type PaymentCustomerRaw = {
   price: number | null;
   dia_pagamento: number | null;
   address: string | null;
+  pool_size?: string | null;
+  funcionario_id?: string | null;
+  funcionario_nome?: string | null;
+  funcionario_is_employee?: boolean;
+  data_inicio_servico?: string | null;
+  comissao_percentual?: number | null;
 };
 
 export type CustomerPaymentViewItem = {
+  /** Chave estável e única por lançamento (separa proporcional de mensalidade do mesmo cliente) */
+  itemKey: string;
   customer: PaymentCustomerRaw;
   periodoReferencia: string;
+  chargeType: BillingChargeType;
+  /** Valor efetivo da cobrança (valor inicial para proporcional, mensalidade para mensalidade) */
+  chargeAmount: number | null;
+  periodoInicio: string | null;
+  periodoFim: string | null;
+  diasProporcionais: number | null;
   status: PaymentStatus;
   dueDate: string | null; // YYYY-MM-DD
   dueDayEffective: number | null;
   dueDayAdjusted: boolean;
+  /** Registro pendente pré-criado (usado pela 1ª cobrança proporcional aguardando confirmação) */
+  pendingPayment: CustomerPaymentRecord | null;
+  /** Registro confirmado (pago) */
   activePayment: CustomerPaymentRecord | null;
   cancelledPayments: CustomerPaymentRecord[];
   lastWhatsAppLog: PaymentWhatsAppLog | null;
   phoneValidation: PhoneValidationResult;
+  commissionPercent: number;
+  commissionValue: number;
+  companyValue: number;
+  payoutDate: string | null;
 };
 
 export type PaymentSummaryIndicators = {
-  /** Total de clientes acompanhados (com dia_pagamento configurado ou com pagamento confirmado no período) */
+  /** Total de cobranças acompanhadas no período */
   totalAcompanhados: number;
   pagos: number;
   pendentes: number;
@@ -95,8 +145,10 @@ export type PaymentSummaryIndicators = {
   vencemHoje: number;
   /** Clientes ativos sem dia_pagamento definido e sem confirmação no período */
   semVencimento: number;
-  /** Total geral de clientes cadastrados na empresa */
+  /** Total geral de lançamentos exibidos no período */
   totalCadastrados: number;
+  /** Quantidade de cobranças iniciais/proporcionais no período */
+  totalProporcionais: number;
 };
 
 export type MonthlyPaymentsResponse = {
@@ -120,9 +172,6 @@ export type PhoneValidationResult = {
 
 // ─── Timezone-safe Date & Period Helpers ─────────────────────────────────────
 
-/**
- * Retorna a data atual no fuso operacional da aplicação (America/Sao_Paulo) no formato YYYY-MM-DD.
- */
 export function getBrazilTodayString(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: APP_TIMEZONE,
@@ -215,20 +264,12 @@ export function getLastDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
 }
 
-/**
- * Valida se um valor é um dia de pagamento válido (inteiro entre 1 e 31) ou nulo.
- */
 export function isValidPaymentDay(value: unknown): boolean {
   if (value === null || value === undefined || value === "") return true;
   const num = typeof value === "number" ? value : Number(value);
   return Number.isInteger(num) && num >= 1 && num <= 31;
 }
 
-/**
- * Calcula a data efetiva de vencimento no mês selecionado.
- * Para meses com menos dias que `dia_pagamento` (ex.: dia 31 em fevereiro),
- * ajusta para o último dia válido do mês.
- */
 export function getEffectiveDueDate(
   year: number,
   month: number,
@@ -241,11 +282,6 @@ export function getEffectiveDueDate(
   return { dueDate, effectiveDay: clamped, adjusted };
 }
 
-/**
- * Calcula o status de pagamento do cliente em um período mensal específico.
- * - Confirmação manual em um mês nunca marca outro mês como pago.
- * - Nenhum pagamento é confirmado automaticamente ao chegar no vencimento.
- */
 export function computePaymentStatus(params: {
   diaPagamento: number | null;
   year: number;
@@ -314,7 +350,19 @@ export function computePaymentStatus(params: {
   };
 }
 
-// ─── Phone Validation & Normalization (same rules as existing WhatsApp bot) ─
+function computeStatusFromExplicitDueDate(params: {
+  dueDate: string | null;
+  isPaid: boolean;
+  todayStr: string;
+}): PaymentStatus {
+  if (params.isPaid) return "pago";
+  if (!params.dueDate) return "pendente";
+  if (params.dueDate < params.todayStr) return "atrasado";
+  if (params.dueDate === params.todayStr) return "vence_hoje";
+  return "pendente";
+}
+
+// ─── Phone Validation & Normalization ────────────────────────────────────────
 
 export function normalizeWhatsAppPhone(
   rawPhone: string | null | undefined
@@ -357,7 +405,6 @@ export function normalizeWhatsAppPhone(
     }
   }
 
-  // Formatação amigável para exibição
   let display = normalized;
   if (normalized.startsWith("55") && normalized.length === 13) {
     display = `(${normalized.slice(2, 4)}) ${normalized.slice(4, 9)}-${normalized.slice(9)}`;
@@ -374,25 +421,37 @@ export function normalizeWhatsAppPhone(
 
 // ─── Billing Message Templates ───────────────────────────────────────────────
 
-/**
- * Monta o texto padrão de cobrança/lembrete conforme status do cliente.
- * Nunca inventa chave Pix: só inclui a frase da chave Pix quando uma chave real for informada.
- */
 export function buildBillingMessage(params: {
   customerName: string;
   status: PaymentStatus;
   dueDate: string | null;
   pixKey?: string;
   amount?: number | null;
+  chargeType?: BillingChargeType;
+  periodoInicio?: string | null;
+  periodoFim?: string | null;
 }): string {
   const nome = params.customerName.trim() || "Cliente";
   const pix = (params.pixKey || "").trim();
   const dataVencimento = params.dueDate ? formatDateBR(params.dueDate) : "";
   const formattedAmount =
-    params.amount != null && Number.isFinite(Number(params.amount)) && Number(params.amount) > 0
+    params.amount != null &&
+    Number.isFinite(Number(params.amount)) &&
+    Number(params.amount) > 0
       ? formatBRL(Number(params.amount)).replace(/\u00A0/g, " ")
       : "";
   const valorPart = formattedAmount ? ` no valor de ${formattedAmount}` : "";
+
+  if (params.chargeType === "proporcional") {
+    const periodoPart =
+      params.periodoInicio && params.periodoFim
+        ? ` referente ao período inicial de ${formatDateDayMonthBR(params.periodoInicio)} a ${formatDateDayMonthBR(params.periodoFim)}`
+        : " referente ao período inicial do atendimento";
+    const pixPart = pix
+      ? ` Segue nossa chave Pix para facilitar: ${pix}.`
+      : "";
+    return `Olá, ${nome}! Tudo bem? Passando para enviar os dados da sua primeira cobrança proporcional${periodoPart}${valorPart}.${pixPart} Obrigado!`;
+  }
 
   if (params.status === "vence_hoje") {
     const pixPart = pix
@@ -426,11 +485,6 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * Atualiza a mensagem de cobrança ao selecionar, alterar ou remover a chave Pix,
- * substituindo a chave anterior no texto sem gerar duplicidade — inclusive quando
- * o usuário já personalizou manualmente o texto.
- */
 export function applyPixKeyToBillingMessage(params: {
   currentMessage: string;
   manuallyEdited: boolean;
@@ -440,6 +494,9 @@ export function applyPixKeyToBillingMessage(params: {
   status: PaymentStatus;
   dueDate: string | null;
   amount?: number | null;
+  chargeType?: BillingChargeType;
+  periodoInicio?: string | null;
+  periodoFim?: string | null;
 }): string {
   const prev = params.previousPixKey.trim();
   const next = params.nextPixKey.trim();
@@ -451,6 +508,9 @@ export function applyPixKeyToBillingMessage(params: {
       dueDate: params.dueDate,
       pixKey: next,
       amount: params.amount,
+      chargeType: params.chargeType,
+      periodoInicio: params.periodoInicio,
+      periodoFim: params.periodoFim,
     });
   }
 
@@ -460,7 +520,6 @@ export function applyPixKeyToBillingMessage(params: {
 
   const current = params.currentMessage;
 
-  // Caso 1: Troca de uma chave Pix por outra -> substitui a anterior sem duplicar
   if (prev && next) {
     if (current.includes(prev)) {
       return current.split(prev).join(next);
@@ -470,7 +529,6 @@ export function applyPixKeyToBillingMessage(params: {
     }
   }
 
-  // Caso 2: Remoção da chave Pix (selecionou "Sem chave Pix")
   if (prev && !next) {
     const escapedPrev = escapeRegExp(prev);
     const fullSentenceRegex = new RegExp(
@@ -484,7 +542,6 @@ export function applyPixKeyToBillingMessage(params: {
     return cleaned.replace(/\s{2,}/g, " ").trim();
   }
 
-  // Caso 3: Inclusão de chave Pix em mensagem personalizada que ainda não continha chave
   if (next) {
     if (current.includes(next)) {
       return current;
@@ -516,60 +573,202 @@ export function buildMonthlyPaymentItems(
   const parsed = parsePeriodoReferencia(data.periodo);
   if (!parsed) return [];
 
-  const activeByCustomer = new Map<string, CustomerPaymentRecord>();
-  const cancelledByCustomer = new Map<string, CustomerPaymentRecord[]>();
+  const activeMonthlyByCustomer = new Map<string, CustomerPaymentRecord>();
+  const cancelledMonthlyByCustomer = new Map<string, CustomerPaymentRecord[]>();
+
+  const activePropByCustomer = new Map<string, CustomerPaymentRecord>();
+  const pendingPropByCustomer = new Map<string, CustomerPaymentRecord>();
+  const cancelledPropByCustomer = new Map<string, CustomerPaymentRecord[]>();
 
   for (const pay of data.payments) {
-    if (pay.status === "confirmado") {
-      activeByCustomer.set(pay.customer_id, pay);
+    const isProp = pay.tipo_cobranca === "proporcional";
+    if (isProp) {
+      if (pay.status === "confirmado") {
+        activePropByCustomer.set(pay.customer_id, pay);
+      } else if (pay.status === "pendente") {
+        pendingPropByCustomer.set(pay.customer_id, pay);
+      } else {
+        const list = cancelledPropByCustomer.get(pay.customer_id) ?? [];
+        list.push(pay);
+        cancelledPropByCustomer.set(pay.customer_id, list);
+      }
     } else {
-      const list = cancelledByCustomer.get(pay.customer_id) ?? [];
-      list.push(pay);
-      cancelledByCustomer.set(pay.customer_id, list);
+      if (pay.status === "confirmado") {
+        activeMonthlyByCustomer.set(pay.customer_id, pay);
+      } else if (pay.status === "cancelado") {
+        const list = cancelledMonthlyByCustomer.get(pay.customer_id) ?? [];
+        list.push(pay);
+        cancelledMonthlyByCustomer.set(pay.customer_id, list);
+      }
     }
   }
 
-  const lastLogByCustomer = new Map<string, PaymentWhatsAppLog>();
+  const lastLogByKey = new Map<string, PaymentWhatsAppLog>();
   for (const log of data.whatsappLogs) {
-    const existing = lastLogByCustomer.get(log.customer_id);
+    const tipoKey: BillingChargeType =
+      log.tipo_cobranca === "proporcional" ? "proporcional" : "mensalidade";
+    const key = `${log.customer_id}:${tipoKey}`;
+    const existing = lastLogByKey.get(key);
     if (!existing || log.created_at > existing.created_at) {
-      lastLogByCustomer.set(log.customer_id, log);
+      lastLogByKey.set(key, log);
     }
   }
 
-  return data.customers.map((customer) => {
-    const activePayment = activeByCustomer.get(customer.id) ?? null;
-    const cancelledPayments = (cancelledByCustomer.get(customer.id) ?? []).sort(
-      (a, b) => (b.cancelado_em || b.updated_at).localeCompare(a.cancelado_em || a.updated_at)
+  const items: CustomerPaymentViewItem[] = [];
+
+  for (const customer of data.customers) {
+    const phoneValidation = normalizeWhatsAppPhone(customer.whatsapp);
+    const isEmployee = Boolean(
+      customer.funcionario_id && customer.funcionario_is_employee
     );
-    const computed = computePaymentStatus({
-      diaPagamento: customer.dia_pagamento,
-      year: parsed.year,
-      month: parsed.month,
-      isPaid: Boolean(activePayment),
-      todayStr: data.today,
+    const currentPct = resolveCustomerCommissionPercent({
+      comissaoPercentual: customer.comissao_percentual,
+      poolSize: customer.pool_size,
     });
 
-    return {
-      customer,
-      periodoReferencia: data.periodo,
-      status: computed.status,
-      dueDate: computed.dueDate,
-      dueDayEffective: computed.dueDayEffective,
-      dueDayAdjusted: computed.dueDayAdjusted,
-      activePayment,
-      cancelledPayments,
-      lastWhatsAppLog: lastLogByCustomer.get(customer.id) ?? null,
-      phoneValidation: normalizeWhatsAppPhone(customer.whatsapp),
-    };
-  });
+    // 1) Lançamento independente: 1ª Cobrança Inicial / Proporcional (quando existir no período)
+    const propActive = activePropByCustomer.get(customer.id) ?? null;
+    const propPending = pendingPropByCustomer.get(customer.id) ?? null;
+    const propRecord = propActive ?? propPending;
+    const propCancelled = (cancelledPropByCustomer.get(customer.id) ?? []).sort(
+      (a, b) =>
+        (b.cancelado_em || b.updated_at).localeCompare(
+          a.cancelado_em || a.updated_at
+        )
+    );
+
+    if (propRecord) {
+      const dueDate =
+        propRecord.data_vencimento || propRecord.periodo_fim || null;
+      const dueDayNum = dueDate ? Number(dueDate.slice(8, 10)) : null;
+      const status = computeStatusFromExplicitDueDate({
+        dueDate,
+        isPaid: Boolean(propActive),
+        todayStr: data.today,
+      });
+
+      const amount = propRecord.valor_referencia ?? 0;
+      const fallbackSplit = calculateCommissionSplit({
+        amount,
+        commissionPercent: propRecord.comissao_percentual ?? currentPct,
+        isEmployee,
+      });
+
+      items.push({
+        itemKey: `proporcional:${propRecord.id}`,
+        customer,
+        periodoReferencia: data.periodo,
+        chargeType: "proporcional",
+        chargeAmount: propRecord.valor_referencia,
+        periodoInicio: propRecord.periodo_inicio,
+        periodoFim: propRecord.periodo_fim,
+        diasProporcionais: propRecord.dias_proporcionais,
+        status,
+        dueDate,
+        dueDayEffective: dueDayNum,
+        dueDayAdjusted: false,
+        pendingPayment: propPending,
+        activePayment: propActive,
+        cancelledPayments: propCancelled,
+        lastWhatsAppLog: lastLogByKey.get(`${customer.id}:proporcional`) ?? null,
+        phoneValidation,
+        commissionPercent:
+          propRecord.comissao_percentual ?? fallbackSplit.commissionPercent,
+        commissionValue:
+          propRecord.comissao_valor ?? fallbackSplit.commissionValue,
+        companyValue: propRecord.valor_empresa ?? fallbackSplit.companyValue,
+        payoutDate:
+          propRecord.data_repasse_prevista ??
+          (isEmployee
+            ? calculatePayoutDate({
+                tipoCobranca: "proporcional",
+                periodoReferencia: data.periodo,
+                periodoFim: propRecord.periodo_fim,
+              })
+            : null),
+      });
+    }
+
+    // 2) Lançamento independente: Mensalidade integral do mês
+    const activeMonthly = activeMonthlyByCustomer.get(customer.id) ?? null;
+    const cancelledMonthly = (
+      cancelledMonthlyByCustomer.get(customer.id) ?? []
+    ).sort((a, b) =>
+      (b.cancelado_em || b.updated_at).localeCompare(
+        a.cancelado_em || a.updated_at
+      )
+    );
+
+    const monthlyApplies =
+      Boolean(activeMonthly) ||
+      cancelledMonthly.length > 0 ||
+      isMonthlyApplicableForPeriod({
+        periodo: data.periodo,
+        dataInicioServico: customer.data_inicio_servico,
+        diaPagamento: customer.dia_pagamento,
+      });
+
+    if (monthlyApplies) {
+      const computed = computePaymentStatus({
+        diaPagamento: customer.dia_pagamento,
+        year: parsed.year,
+        month: parsed.month,
+        isPaid: Boolean(activeMonthly),
+        todayStr: data.today,
+      });
+
+      const chargeAmount =
+        activeMonthly?.valor_referencia ?? customer.price ?? null;
+      const fallbackSplit = calculateCommissionSplit({
+        amount: chargeAmount ?? 0,
+        commissionPercent: activeMonthly?.comissao_percentual ?? currentPct,
+        isEmployee,
+      });
+      const payoutDate =
+        activeMonthly?.data_repasse_prevista ??
+        (isEmployee
+          ? calculatePayoutDate({
+              tipoCobranca: "mensalidade",
+              periodoReferencia: data.periodo,
+              dueDate: computed.dueDate,
+              dueDay: customer.dia_pagamento,
+              hasServiceStartDate: Boolean(customer.data_inicio_servico),
+              hasProportionalInSameMonth: Boolean(propRecord),
+            })
+          : null);
+
+      items.push({
+        itemKey: `mensalidade:${customer.id}:${data.periodo}`,
+        customer,
+        periodoReferencia: data.periodo,
+        chargeType: "mensalidade",
+        chargeAmount,
+        periodoInicio: null,
+        periodoFim: null,
+        diasProporcionais: null,
+        status: computed.status,
+        dueDate: activeMonthly?.data_vencimento ?? computed.dueDate,
+        dueDayEffective: computed.dueDayEffective,
+        dueDayAdjusted: computed.dueDayAdjusted,
+        pendingPayment: null,
+        activePayment: activeMonthly,
+        cancelledPayments: cancelledMonthly,
+        lastWhatsAppLog: lastLogByKey.get(`${customer.id}:mensalidade`) ?? null,
+        phoneValidation,
+        commissionPercent:
+          activeMonthly?.comissao_percentual ?? fallbackSplit.commissionPercent,
+        commissionValue:
+          activeMonthly?.comissao_valor ?? fallbackSplit.commissionValue,
+        companyValue:
+          activeMonthly?.valor_empresa ?? fallbackSplit.companyValue,
+        payoutDate,
+      });
+    }
+  }
+
+  return items;
 }
 
-/**
- * Calcula os indicadores do topo usando exatamente o mesmo período e conjunto de clientes.
- * Regra explícita: clientes sem `dia_pagamento` (e sem pagamento confirmado no período)
- * não entram em Pendentes/Atrasados/Total acompanhado — são contabilizados em `semVencimento`.
- */
 export function computePaymentSummary(
   items: CustomerPaymentViewItem[]
 ): PaymentSummaryIndicators {
@@ -578,8 +777,12 @@ export function computePaymentSummary(
   let atrasados = 0;
   let vencemHoje = 0;
   let semVencimento = 0;
+  let totalProporcionais = 0;
 
   for (const item of items) {
+    if (item.chargeType === "proporcional") {
+      totalProporcionais += 1;
+    }
     switch (item.status) {
       case "pago":
         pagos += 1;
@@ -607,6 +810,7 @@ export function computePaymentSummary(
     vencemHoje,
     semVencimento,
     totalCadastrados: items.length,
+    totalProporcionais,
   };
 }
 
@@ -615,25 +819,33 @@ export function filterAndSortPaymentItems(
   options: {
     search: string;
     statusFilter: PaymentStatusFilter;
+    chargeTypeFilter?: PaymentChargeTypeFilter;
     sortOrder: PaymentSortOrder;
   }
 ): CustomerPaymentViewItem[] {
   const query = options.search.trim().toLowerCase();
+  const typeFilter = options.chargeTypeFilter ?? "todos";
 
   const filtered = items.filter((item) => {
     const matchName =
       !query || item.customer.name.toLowerCase().includes(query);
     const matchStatus =
       options.statusFilter === "todos" || item.status === options.statusFilter;
-    return matchName && matchStatus;
+    const matchType =
+      typeFilter === "todos" || item.chargeType === typeFilter;
+    return matchName && matchStatus && matchType;
   });
 
   return [...filtered].sort((a, b) => {
     if (options.sortOrder === "nome_asc") {
-      return a.customer.name.localeCompare(b.customer.name, "pt-BR");
+      const nameCmp = a.customer.name.localeCompare(b.customer.name, "pt-BR");
+      if (nameCmp !== 0) return nameCmp;
+      if (a.chargeType !== b.chargeType) {
+        return a.chargeType === "proporcional" ? -1 : 1;
+      }
+      return 0;
     }
 
-    // Clientes sem vencimento sempre vão para o final na ordenação por vencimento
     const dayA = a.dueDayEffective;
     const dayB = b.dueDayEffective;
 
@@ -646,7 +858,13 @@ export function filterAndSortPaymentItems(
     const diff =
       options.sortOrder === "vencimento_desc" ? dayB - dayA : dayA - dayB;
     if (diff !== 0) return diff;
-    return a.customer.name.localeCompare(b.customer.name, "pt-BR");
+
+    const nameCmp = a.customer.name.localeCompare(b.customer.name, "pt-BR");
+    if (nameCmp !== 0) return nameCmp;
+    if (a.chargeType !== b.chargeType) {
+      return a.chargeType === "proporcional" ? -1 : 1;
+    }
+    return 0;
   });
 }
 
@@ -692,11 +910,43 @@ export async function fetchMonthlyPayments(
   return json as MonthlyPaymentsResponse;
 }
 
-export async function confirmCustomerPayment(params: {
+export async function fetchCustomerProportionalCharge(
+  customerId: string
+): Promise<{
+  activeProportional: CustomerPaymentRecord | null;
+  payments: CustomerPaymentRecord[];
+}> {
+  const token = await getAccessToken();
+  const res = await fetch(
+    `/api/pagamentos?customerId=${encodeURIComponent(customerId)}&tipo=proporcional`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    }
+  );
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      json?.error || "Não foi possível consultar a primeira cobrança do cliente."
+    );
+  }
+
+  return {
+    activeProportional: (json.activeProportional ?? null) as CustomerPaymentRecord | null,
+    payments: (json.payments ?? []) as CustomerPaymentRecord[],
+  };
+}
+
+export async function upsertProportionalCharge(params: {
   customerId: string;
-  periodoReferencia: string;
-  dataPagamento: string;
-  observacao?: string;
+  valorInicial: number;
+  dataInicioServico: string;
+  diaPagamento?: number | null;
+  observacao?: string | null;
 }): Promise<CustomerPaymentRecord> {
   const token = await getAccessToken();
   const res = await fetch("/api/pagamentos", {
@@ -706,6 +956,44 @@ export async function confirmCustomerPayment(params: {
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
+      action: "upsert_proportional",
+      customer_id: params.customerId,
+      valor_inicial: params.valorInicial,
+      data_inicio_servico: params.dataInicioServico,
+      dia_pagamento: params.diaPagamento ?? null,
+      observacao: params.observacao?.trim() || null,
+    }),
+  });
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(
+      json?.error || "Erro ao registrar a primeira cobrança inicial."
+    ) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+
+  return json.payment as CustomerPaymentRecord;
+}
+
+export async function confirmCustomerPayment(params: {
+  customerId: string;
+  periodoReferencia: string;
+  dataPagamento: string;
+  observacao?: string;
+  paymentId?: string | null;
+}): Promise<CustomerPaymentRecord> {
+  const token = await getAccessToken();
+  const res = await fetch("/api/pagamentos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      action: "confirm",
+      payment_id: params.paymentId || undefined,
       customer_id: params.customerId,
       periodo_referencia: params.periodoReferencia,
       data_pagamento: params.dataPagamento,
@@ -728,6 +1016,7 @@ export async function confirmCustomerPayment(params: {
 export async function cancelCustomerPayment(params: {
   paymentId: string;
   motivoCancelamento?: string;
+  reabrirPendente?: boolean;
 }): Promise<CustomerPaymentRecord> {
   const token = await getAccessToken();
   const res = await fetch("/api/pagamentos", {
@@ -739,6 +1028,7 @@ export async function cancelCustomerPayment(params: {
     body: JSON.stringify({
       payment_id: params.paymentId,
       motivo_cancelamento: params.motivoCancelamento?.trim() || null,
+      reabrir_pendente: params.reabrirPendente,
     }),
   });
 
@@ -756,12 +1046,6 @@ export async function cancelCustomerPayment(params: {
 
 const WHATSAPP_DUPLICATE_COOLDOWN_MS = 60 * 1000;
 
-/**
- * Adaptador de envio de cobrança de pagamento pelo WhatsApp.
- * Reutiliza integralmente o endpoint/trigger original da aplicação (`/api/trigger-bot`),
- * que aciona o GitHub Actions (`send_whatsapp_notification`) e o script `whatsapp_sender.js` (Baileys).
- * Nunca altera o status de pagamento automaticamente.
- */
 export async function sendPaymentWhatsApp(params: {
   companyId: string;
   customerId: string;
@@ -770,6 +1054,8 @@ export async function sendPaymentWhatsApp(params: {
   periodoReferencia: string;
   mensagemTexto: string;
   sessionId: string | null;
+  paymentId?: string | null;
+  tipoCobranca?: BillingChargeType;
 }): Promise<{
   success: boolean;
   message: string;
@@ -807,12 +1093,11 @@ export async function sendPaymentWhatsApp(params: {
     throw new Error("Sessão expirada. Faça login novamente.");
   }
 
-  // Proteção contra disparos duplicados por cliques repetidos (cooldown de 60s)
   const cooldownSince = new Date(
     Date.now() - WHATSAPP_DUPLICATE_COOLDOWN_MS
   ).toISOString();
 
-  const { data: recentDispatch } = await supabase
+  let cooldownQuery = supabase
     .from("payment_whatsapp_logs")
     .select("id")
     .eq("company_id", params.companyId)
@@ -822,13 +1107,18 @@ export async function sendPaymentWhatsApp(params: {
     .gte("created_at", cooldownSince)
     .limit(1);
 
+  if (params.tipoCobranca) {
+    cooldownQuery = cooldownQuery.eq("tipo_cobranca", params.tipoCobranca);
+  }
+
+  const { data: recentDispatch } = await cooldownQuery;
+
   if (recentDispatch && recentDispatch.length > 0) {
     throw new Error(
       "Uma cobrança já foi enviada para este cliente há poucos instantes. Aguarde 1 minuto antes de enviar novamente."
     );
   }
 
-  // Reaproveita o contrato e trigger original já funcional (`/api/trigger-bot`)
   const botResponse = await fetch("/api/trigger-bot", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -848,13 +1138,14 @@ export async function sendPaymentWhatsApp(params: {
       responseData?.error ||
       "Falha ao acionar o serviço de WhatsApp.";
 
-    // Registra tentativa com erro (best-effort, sem mascarar o erro original)
     await supabase
       .from("payment_whatsapp_logs")
       .insert({
         company_id: params.companyId,
         customer_id: params.customerId,
         periodo_referencia: params.periodoReferencia,
+        payment_id: params.paymentId ?? null,
+        tipo_cobranca: params.tipoCobranca ?? "mensalidade",
         telefone_destino: phoneCheck.normalized,
         mensagem: trimmedMessage,
         status_envio: "erro",
@@ -866,13 +1157,14 @@ export async function sendPaymentWhatsApp(params: {
     throw new Error(errorMsg);
   }
 
-  // Registra o disparo bem-sucedido no histórico (sem confirmar pagamento)
   await supabase
     .from("payment_whatsapp_logs")
     .insert({
       company_id: params.companyId,
       customer_id: params.customerId,
       periodo_referencia: params.periodoReferencia,
+      payment_id: params.paymentId ?? null,
+      tipo_cobranca: params.tipoCobranca ?? "mensalidade",
       telefone_destino: phoneCheck.normalized,
       mensagem: trimmedMessage,
       status_envio: "disparado",

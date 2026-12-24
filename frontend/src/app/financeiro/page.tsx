@@ -26,6 +26,7 @@ import { ExpenseForm } from "./components/ExpenseForm";
 import { ExpenseTable } from "./components/ExpenseTable";
 import { ExpenseDashboard } from "./components/ExpenseDashboard";
 import { PeriodFilterBar } from "./components/PeriodFilterBar";
+import { BillingChargesPanel } from "./components/BillingChargesPanel";
 import ConfirmDeleteDialog from "@/components/ConfirmDeleteDialog";
 import PageHeader from "@/components/PageHeader";
 import SplashScreen from "@/components/SplashScreen";
@@ -33,6 +34,7 @@ import {
   Settings,
   BarChart3,
   List,
+  Receipt,
   X,
   Plus,
   Trash2,
@@ -331,9 +333,9 @@ export default function FinanceiroPage() {
   const [editing, setEditing] = useState<Expense | null>(null);
   const [showMobileForm, setShowMobileForm] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
-  const [activeTab, setActiveTab] = useState<"lancamentos" | "dashboard">(
-    "lancamentos"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "lancamentos" | "cobrancas" | "dashboard"
+  >("lancamentos");
   const [loadingData, setLoadingData] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -587,6 +589,12 @@ export default function FinanceiroPage() {
               label="Lançamentos"
             />
             <TabButton
+              active={activeTab === "cobrancas"}
+              onClick={() => setActiveTab("cobrancas")}
+              icon={<Receipt className="h-4 w-4" />}
+              label="Cobranças"
+            />
+            <TabButton
               active={activeTab === "dashboard"}
               onClick={() => setActiveTab("dashboard")}
               icon={<BarChart3 className="h-4 w-4" />}
@@ -664,6 +672,18 @@ export default function FinanceiroPage() {
                 onDelete={handleDelete}
                 filterCategory={filterCategory}
                 onFilterCategory={setFilterCategory}
+              />
+            </div>
+          ) : activeTab === "cobrancas" ? (
+            <div
+              className="mt-6"
+              style={{ animation: "slide-up 0.6s ease-out forwards" }}
+            >
+              <BillingChargesPanel
+                periodo={
+                  periodRange.months[periodRange.months.length - 1] ||
+                  `${refYear}-${String(refMonth).padStart(2, "0")}`
+                }
               />
             </div>
           ) : (

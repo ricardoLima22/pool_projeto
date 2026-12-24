@@ -11,6 +11,8 @@ import { ClientCard } from '../../components/ClientCard';
 import GpsNavigationModal from '../../components/GpsNavigationModal';
 import NotificationBell from '../../components/NotificationBell';
 import { unsubscribeCurrentDeviceFromPush } from '../../services/notifications';
+import { sortTodayVisits } from '../../services/visitPriority';
+import { resolveCustomerCommissionPercent } from '../../lib/billingEngine';
 import {
     DIAS_SEMANA,
     filtrarClientePorDiaRota,
@@ -158,10 +160,12 @@ export default function EmployeeDashboard() {
                 (assignedCustomers || []).forEach((c) => {
                     const priceCents = Math.round((Number(c.price) || 0) * 100);
                     if (priceCents <= 0) return;
-                    if (c.pool_size === 'Grande') {
-                        totalComissaoCents += Math.round(priceCents * 0.50);
-                    } else if (c.pool_size === 'Normal') {
-                        totalComissaoCents += Math.round(priceCents * 0.40);
+                    const pct = resolveCustomerCommissionPercent({
+                        comissaoPercentual: c.comissao_percentual,
+                        poolSize: c.pool_size,
+                    });
+                    if (pct > 0) {
+                        totalComissaoCents += Math.round((priceCents * pct) / 100);
                     }
                 });
                 const totalComissaoSum = totalComissaoCents / 100;
@@ -173,7 +177,7 @@ export default function EmployeeDashboard() {
                     pendingTickets: todayVisits.filter(v => v.status === 'pendente').length,
                     myCommissions: formattedCommission
                 });
-                setUpcomingVisits(todayVisits);
+                setUpcomingVisits(sortTodayVisits(todayVisits));
                 setMyCustomers(assignedCustomers);
             } catch (error) {
                 console.error("Erro ao buscar métricas do funcionário", error);
@@ -193,6 +197,55 @@ export default function EmployeeDashboard() {
         };
     }, [router]);
 
+    // Atualiza cards de "Visitas de Hoje" ao vivo quando o dono altera prioridade ou status
+    useEffect(() => {
+        if (!profile?.company_id) return;
+
+        const channel = supabase
+            .channel(`employee_schedules:${profile.company_id}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'cleaning_schedules',
+                    filter: `company_id=eq.${profile.company_id}`,
+                },
+                (payload) => {
+                    const updated = payload.new;
+                    if (!updated?.id) return;
+
+                    setUpcomingVisits((prev) => {
+                        const exists = prev.some((v) => v.id === updated.id);
+                        if (!exists) return prev;
+                        return sortTodayVisits(
+                            prev.map((v) =>
+                                v.id === updated.id
+                                    ? {
+                                          ...v,
+                                          is_priority: Boolean(updated.is_priority),
+                                          priority_note: updated.priority_note ?? null,
+                                          priority_set_at: updated.priority_set_at ?? null,
+                                          priority_set_by: updated.priority_set_by ?? null,
+                                          status:
+                                              updated.status?.toLowerCase() === 'concluido' ||
+                                              updated.status?.toLowerCase() === 'concluído'
+                                                  ? 'concluido'
+                                                  : v.status,
+                                      }
+                                    : v
+                            )
+                        );
+                    });
+                }
+            )
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
+    }, [profile?.company_id]);
+
     const handleLogout = async () => {
         await unsubscribeCurrentDeviceFromPush().catch(() => {});
         localStorage.removeItem('company_id');
@@ -205,6 +258,9 @@ export default function EmployeeDashboard() {
 
     const clientesFiltradosPorDia = myCustomers.filter((c) => filtrarClientePorDiaRota(c, filtroDia));
     const clientesExibidos = filtroDia === '' ? clientesFiltradosPorDia.slice(0, 4) : clientesFiltradosPorDia;
+    const priorityPendingCount = upcomingVisits.filter(
+        (v) => v.is_priority && v.status === 'pendente'
+    ).length;
 
     if (loading) {
         return <SplashScreen message="Carregando painel do funcionário..." />;
@@ -305,8 +361,15 @@ export default function EmployeeDashboard() {
 
                 {/* Visitas de Hoje Section */}
                 <section className="animate-slide-up" style={{ animationDelay: "0.2s" }}>
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-4 gap-2">
                         <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Visitas de Hoje</h2>
+                        {priorityPendingCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
+                                <AlertCircle className="h-3 w-3" />
+                                {priorityPendingCount}{' '}
+                                {priorityPendingCount === 1 ? 'prioridade' : 'prioridades'}
+                            </span>
+                        )}
                     </div>
                     <div className="space-y-3">
                         {dataLoading ? (
@@ -323,6 +386,8 @@ export default function EmployeeDashboard() {
                                         client={visit.customers?.name || 'Cliente Desconhecido'}
                                         address={visit.customers?.address || 'Sem endereço'}
                                         status={visit.status}
+                                        isPriority={Boolean(visit.is_priority)}
+                                        priorityNote={visit.priority_note}
                                         onClick={() => router.push(`/visita/nova?clienteId=${visit.customer_id}`)}
                                         onGpsClick={() => setGpsCustomer({
                                             name: visit.customers?.name,

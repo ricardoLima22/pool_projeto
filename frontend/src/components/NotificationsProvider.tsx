@@ -213,9 +213,12 @@ export function NotificationsProvider({
             setUnreadCount((prev) => prev + 1);
           }
 
-          toast.info(incoming.title, {
+          const toastFn =
+            incoming.type === "visita_prioritaria" ? toast.warning : toast.info;
+
+          toastFn(incoming.title, {
             description: incoming.body,
-            duration: 6000,
+            duration: incoming.type === "visita_prioritaria" ? 8000 : 6000,
             action: incoming.url
               ? {
                   label: "Abrir",

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import { useWeather } from '../../hooks/useWeather';
-import { Droplets, LogOut, Users, AlertCircle, Thermometer, Camera, Calendar, TrendingUp, Package, X } from "lucide-react";
+import { Droplets, LogOut, Users, Thermometer, Camera, Calendar, TrendingUp, Package, X } from "lucide-react";
 import SplashScreen from '../../components/SplashScreen';
 import { ChamadoCard } from '../../components/ChamadoCard';
 import { ClientCard } from '../../components/ClientCard';
@@ -364,8 +364,8 @@ export default function EmployeeDashboard() {
                     <div className="flex items-center justify-between mb-4 gap-2">
                         <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Visitas de Hoje</h2>
                         {priorityPendingCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
-                                <AlertCircle className="h-3 w-3" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 tabular-nums">
+                                <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
                                 {priorityPendingCount}{' '}
                                 {priorityPendingCount === 1 ? 'prioridade' : 'prioridades'}
                             </span>

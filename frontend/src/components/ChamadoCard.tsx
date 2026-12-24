@@ -1,4 +1,4 @@
-import { Wrench, ChevronRight, MapPin, Clock, Navigation, AlertTriangle } from "lucide-react";
+import { Wrench, ChevronRight, MapPin, Clock, Navigation } from "lucide-react";
 
 export const ChamadoCard = ({
   title,
@@ -27,40 +27,49 @@ export const ChamadoCard = ({
   return (
     <div
       onClick={onClick}
-      className={`rounded-xl p-3.5 sm:p-4 shadow-sm border hover:shadow-md transition-all cursor-pointer group flex items-center gap-2.5 sm:gap-3 ${
+      className={`rounded-xl p-3.5 sm:p-4 shadow-xs border hover:shadow-sm transition-all cursor-pointer group flex items-center gap-3 ${
         showPriorityHighlight
-          ? "bg-rose-50/45 border-rose-300 ring-1 ring-rose-200/70 hover:border-rose-400"
-          : "bg-card border-border"
+          ? "bg-red-50 border-red-200 hover:border-red-300"
+          : "bg-card border-border hover:border-slate-300"
       }`}
     >
       <div
-        className={`rounded-full p-2 sm:p-2.5 shrink-0 ${
+        className={`rounded-full p-2.5 shrink-0 ${
           showPriorityHighlight
-            ? "bg-rose-100 border border-rose-200"
+            ? "bg-white border border-red-100"
             : "bg-primary/10"
         }`}
       >
-        {showPriorityHighlight ? (
-          <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 text-rose-600" />
-        ) : (
-          <Wrench className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-        )}
+        <Wrench
+          className={`h-4 w-4 sm:h-4.5 sm:w-4.5 ${
+            showPriorityHighlight ? "text-red-600" : "text-primary"
+          }`}
+        />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <p className="font-semibold text-sm sm:text-base text-card-foreground truncate">{title}</p>
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <p className="font-semibold text-sm sm:text-[15px] text-slate-900 truncate">{title}</p>
             {showPriorityHighlight && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-200 shrink-0">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700 shrink-0">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
                 Prioridade
               </span>
             )}
           </div>
-          <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+          <ChevronRight
+            className={`h-4 w-4 transition-colors shrink-0 ${
+              showPriorityHighlight
+                ? "text-red-400 group-hover:text-red-600"
+                : "text-muted-foreground group-hover:text-primary"
+            }`}
+          />
         </div>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 truncate">{client}</p>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 min-w-0">
-          <MapPin className="h-3 w-3 shrink-0" />
+        <p className={`text-xs sm:text-sm mt-0.5 truncate ${showPriorityHighlight ? "text-slate-700" : "text-muted-foreground"}`}>
+          {client}
+        </p>
+        <div className={`flex items-center gap-1 text-xs mt-1 min-w-0 ${showPriorityHighlight ? "text-slate-600" : "text-muted-foreground"}`}>
+          <MapPin className={`h-3 w-3 shrink-0 ${showPriorityHighlight ? "text-red-400" : ""}`} />
           <span className="truncate">{address}</span>
           {onGpsClick && address && address !== 'Sem endereço' && address !== 'Endereço não informado' && address !== 'Endereço não cadastrado' && (
             <button
@@ -69,7 +78,11 @@ export const ChamadoCard = ({
                 e.stopPropagation();
                 onGpsClick(e);
               }}
-              className="shrink-0 text-[10px] text-[#008080] bg-teal-50 hover:bg-teal-100 px-1.5 py-0.5 rounded border border-teal-200/60 font-semibold flex items-center gap-0.5 ml-1 transition-colors"
+              className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded font-semibold flex items-center gap-0.5 ml-1 transition-colors ${
+                showPriorityHighlight
+                  ? "text-[#008080] bg-white hover:bg-teal-50 border border-red-100"
+                  : "text-[#008080] bg-teal-50/80 hover:bg-teal-100"
+              }`}
               title="Abrir GPS"
             >
               <Navigation className="h-2.5 w-2.5" />
@@ -78,10 +91,12 @@ export const ChamadoCard = ({
           )}
         </div>
         {showPriorityHighlight && priorityNote && (
-          <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700 bg-white/90 border border-rose-200/80 rounded-lg px-2 py-1 max-w-full">
-            <AlertTriangle className="h-3 w-3 shrink-0 text-rose-500" />
-            <span className="truncate" title={priorityNote}>{priorityNote}</span>
-          </div>
+          <p
+            className="mt-1.5 pl-2 border-l-2 border-red-400 text-xs text-red-900 font-medium truncate"
+            title={priorityNote}
+          >
+            {priorityNote}
+          </p>
         )}
         {time && (
           <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1.5">
@@ -92,7 +107,15 @@ export const ChamadoCard = ({
       </div>
       {status && (
         <div className="shrink-0 text-right">
-          <span className={`text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${isCompleted ? "text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-emerald-100" : "text-amber-600 bg-amber-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-amber-100"}`}>
+          <span
+            className={`text-[11px] font-medium whitespace-nowrap px-2 py-0.5 rounded-md ${
+              isCompleted
+                ? "text-emerald-700 bg-emerald-50/80"
+                : showPriorityHighlight
+                ? "text-red-800/80 bg-white/80"
+                : "text-amber-700 bg-amber-50/80"
+            }`}
+          >
             {isCompleted ? 'Concluído' : 'Pendente'}
           </span>
         </div>
@@ -100,4 +123,3 @@ export const ChamadoCard = ({
     </div>
   );
 };
-

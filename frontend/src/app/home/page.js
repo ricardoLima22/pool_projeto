@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import { useWeather } from '../../hooks/useWeather';
-import { Droplets, LogOut, Camera, Users, UserPlus, Package, PlusCircle, Calendar, MapPin, Clock, TrendingUp, Waves, Thermometer, Wallet, User, DollarSign, Navigation, CalendarCheck2, X, AlertTriangle, Flag } from "lucide-react";
+import { Droplets, LogOut, Camera, Users, UserPlus, Package, PlusCircle, Calendar, MapPin, Clock, TrendingUp, Waves, Thermometer, Wallet, User, DollarSign, Navigation, CalendarCheck2, X, Flag } from "lucide-react";
 import SplashScreen from '../../components/SplashScreen';
 import GpsNavigationModal from '../../components/GpsNavigationModal';
 import VisitPriorityModal from '../../components/VisitPriorityModal';
@@ -41,43 +41,32 @@ const QuickCard = ({ icon, title, subtitle, onClick }) => (
     </button>
 );
 
-const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningDays, isPriority, priorityNote, onClick, onGpsClick, onPriorityClick }) => {
+const VisitCard = ({ name, address, funcionarioName, time, status, cleaningDays, isPriority, priorityNote, onClick, onGpsClick, onPriorityClick }) => {
     const isCompleted = ["concluido", "concluído", "confirmada", "em_execucao"].includes(status?.toLowerCase());
     const showPriorityHighlight = Boolean(isPriority && !isCompleted);
 
     return (
         <div
             onClick={onClick}
-            className={`w-full text-left rounded-xl p-3.5 sm:p-4 shadow-sm border flex items-center gap-3 sm:gap-4 hover:shadow-md transition-all cursor-pointer group ${
+            className={`w-full text-left rounded-xl p-3.5 sm:p-4 shadow-xs border flex items-center gap-3 sm:gap-3.5 hover:shadow-sm transition-all cursor-pointer group ${
                 showPriorityHighlight
-                    ? 'bg-rose-50/40 border-rose-300 ring-1 ring-rose-200/70 hover:border-rose-400'
-                    : 'bg-white border-slate-100 hover:border-blue-200'
+                    ? 'bg-red-50 border-red-200 hover:border-red-300'
+                    : 'bg-white border-slate-200/75 hover:border-slate-300'
             }`}
         >
             <div
-                className={`rounded-full p-2.5 sm:p-3 border shrink-0 ${
+                className={`rounded-full p-2.5 border shrink-0 ${
                     showPriorityHighlight
-                        ? 'bg-rose-100 border-rose-200'
-                        : 'bg-cyan-50 border-cyan-100'
+                        ? 'bg-white border-red-100'
+                        : 'bg-cyan-50/80 border-cyan-100/80'
                 }`}
             >
-                {showPriorityHighlight ? (
-                    <AlertTriangle className="h-5 w-5 text-rose-600" />
-                ) : (
-                    <Waves className="h-5 w-5 text-cyan-600" />
-                )}
+                <Waves className={`h-4.5 w-4.5 ${showPriorityHighlight ? 'text-red-600' : 'text-cyan-600'}`} />
             </div>
             <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="font-bold text-sm sm:text-base text-slate-800 truncate">{name}</p>
-                    {showPriorityHighlight && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-200 shrink-0">
-                            Prioridade
-                        </span>
-                    )}
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-w-0">
-                    <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                <p className="font-semibold text-sm sm:text-[15px] text-slate-900 truncate leading-snug">{name}</p>
+                <div className={`flex items-center gap-1.5 text-xs mt-1 min-w-0 ${showPriorityHighlight ? 'text-slate-600' : 'text-slate-500'}`}>
+                    <MapPin className={`h-3 w-3 shrink-0 ${showPriorityHighlight ? 'text-red-400' : 'text-slate-400'}`} />
                     <span className="truncate">{address || 'Endereço não cadastrado'}</span>
                     {onGpsClick && address && address !== 'Sem endereço' && address !== 'Endereço não cadastrado' && address !== 'Endereço não informado' && (
                         <button
@@ -86,7 +75,11 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningD
                                 e.stopPropagation();
                                 onGpsClick(e);
                             }}
-                            className="shrink-0 text-[10px] text-[#008080] bg-teal-50 hover:bg-teal-100 px-1.5 py-0.5 rounded border border-teal-200/60 font-semibold flex items-center gap-0.5 ml-1 transition-colors"
+                            className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded font-semibold flex items-center gap-0.5 ml-1 transition-colors ${
+                                showPriorityHighlight
+                                    ? 'text-[#008080] bg-white hover:bg-teal-50 border border-red-100'
+                                    : 'text-[#008080] bg-teal-50/80 hover:bg-teal-100'
+                            }`}
                             title="Abrir GPS"
                         >
                             <Navigation className="h-2.5 w-2.5" />
@@ -95,16 +88,18 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningD
                     )}
                 </div>
                 {funcionarioName && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-w-0">
-                        <User className="h-3 w-3 shrink-0 text-slate-400" />
+                    <div className={`flex items-center gap-1.5 text-xs mt-0.5 min-w-0 ${showPriorityHighlight ? 'text-slate-600' : 'text-slate-500'}`}>
+                        <User className={`h-3 w-3 shrink-0 ${showPriorityHighlight ? 'text-red-400' : 'text-slate-400'}`} />
                         <span className="truncate">{funcionarioName}</span>
                     </div>
                 )}
                 {showPriorityHighlight && priorityNote && (
-                    <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700 bg-white/90 border border-rose-200/80 rounded-lg px-2 py-1 max-w-full">
-                        <AlertTriangle className="h-3 w-3 shrink-0 text-rose-500" />
-                        <span className="truncate" title={priorityNote}>{priorityNote}</span>
-                    </div>
+                    <p
+                        className="mt-1.5 pl-2 border-l-2 border-red-400 text-xs text-red-900 font-medium truncate"
+                        title={priorityNote}
+                    >
+                        {priorityNote}
+                    </p>
                 )}
                 {cleaningDays && (
                     <p className="text-[11px] font-medium text-[#008080] mt-1 truncate">
@@ -115,13 +110,21 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningD
             {(time || status || (onPriorityClick && !isCompleted)) && (
                 <div className="text-right shrink-0 flex flex-col justify-between items-end gap-1.5">
                     {time && (
-                        <div className="flex items-center gap-1 text-xs font-semibold text-slate-700">
+                        <div className="flex items-center gap-1 text-xs font-medium text-slate-600 tabular-nums">
                             <Clock className="h-3.5 w-3.5 text-slate-400" />
                             {time}
                         </div>
                     )}
                     {status && (
-                        <span className={`text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${isCompleted ? "text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-emerald-100" : "text-amber-600 bg-amber-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-amber-100"}`}>
+                        <span
+                            className={`text-[11px] font-medium whitespace-nowrap px-2 py-0.5 rounded-md ${
+                                isCompleted
+                                    ? 'text-emerald-700 bg-emerald-50/80'
+                                    : showPriorityHighlight
+                                    ? 'text-red-800/80 bg-white/80'
+                                    : 'text-amber-700 bg-amber-50/80'
+                            }`}
+                        >
                             {isCompleted ? 'Concluído' : 'Pendente'}
                         </span>
                     )}
@@ -133,14 +136,14 @@ const VisitCard = ({ id, name, address, funcionarioName, time, status, cleaningD
                                 onPriorityClick(e);
                             }}
                             title={showPriorityHighlight ? 'Editar ou remover prioridade' : 'Marcar como prioridade'}
-                            className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold whitespace-nowrap px-2 sm:px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
                                 showPriorityHighlight
-                                    ? 'bg-rose-600 text-white border-rose-600 hover:bg-rose-700 shadow-xs'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'
+                                    ? 'text-white bg-red-600 hover:bg-red-700'
+                                    : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
                             }`}
                         >
-                            <Flag className="h-3 w-3" />
-                            {showPriorityHighlight ? 'Prioritária' : 'Priorizar'}
+                            {!showPriorityHighlight && <Flag className="h-3 w-3 shrink-0" />}
+                            {showPriorityHighlight ? 'Prioridade' : 'Priorizar'}
                         </button>
                     )}
                 </div>
@@ -467,8 +470,8 @@ export default function Dashboard() {
                         <div className="flex items-center justify-between gap-2 mb-3">
                             <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{tituloSecaoVisitas}</h2>
                             {priorityPendingCount > 0 && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
-                                    <AlertTriangle className="h-3 w-3" />
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 tabular-nums">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
                                     {priorityPendingCount}{' '}
                                     {priorityPendingCount === 1 ? 'prioridade' : 'prioridades'}
                                 </span>
